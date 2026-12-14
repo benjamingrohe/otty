@@ -248,4 +248,73 @@ final class ProjectionEngineTests: XCTestCase {
         let profile = makeProfile(people: people, householdType: .couple)
         XCTAssertEqual(profile.household.totalPlanYears, 40)
     }
+
+    // MARK: - Engine fixes (Dec 2026)
+
+    func testHomeWithoutPlannedSaleIsNotSpendable() {
+        var house = Asset(name: "House", category: .realEstate, balance: 500_000, annualGrowthRate: 0.03)
+        house.mortgageBalance = 400_000
+        house.mortgageYearsRemaining = 20
+        let profile = makeProfile(assets: [house], variableMonthlySpending: 4000)
+        let result = ProjectionEngine.project(profile: profile)
+        let firstYear = result.yearByYear[0]
+        XCTAssertEqual(result.firstShortfallYear, 0, "a home that isn't being sold can't pay this year's bills")
+        XCTAssertEqual(firstYear.assetSnapshots[0].netContribution, 0, "nothing is withdrawn from the home")
+        XCTAssertLessThan(firstYear.endingBalance, 200_000, "net worth counts equity (value minus mortgage), not the gross value")
+    }
+
+    func testUnpaidGapYearsAreCarriedForwardUntilRepaid() {
+        // Cash lasts about a year, then a pension starts at 55 that covers spending
+        // but leaves only a small surplus: the gap must be repaid before savings rebuild.
+        let pension = IncomeSource(name: "Pension", annualAmount: 60_000, startAge: 55)
+        var profile = makeProfile(
+            assets: [Asset(name: "Checking", category: .checking, balance: 50_000, annualGrowthRate: 0)],
+            incomeSources: [pension],
+            variableMonthlySpending: 4000
+        )
+        profile.incomeTaxSettings.applyIncomeTax = false
+        profile.liquiditySettings.checkingFloor = 0
+        let result = ProjectionEngine.project(profile: profile)
+        let years = result.yearByYear
+        let unpaidThroughGap = years.prefix(5).reduce(0.0) { $0 + $1.unmetShortfall }
+        XCTAssertGreaterThan(unpaidThroughGap, 100_000)
+        XCTAssertEqual(years[4].outstandingShortfall, unpaidThroughGap, accuracy: 1, "every unpaid year is still owed")
+        XCTAssertEqual(years[5].endingBalance, 0, accuracy: 1, "the first surplus repays the gap instead of rebuilding savings")
+        XCTAssertLessThan(years[5].outstandingShortfall, years[4].outstandingShortfall, "the debt shrinks once there's a surplus")
+    }
+
+    func testGapThatIsNeverRepaidIsNotATemporaryGap() {
+        // Same gap, but the later income only just covers spending: the unpaid
+        // bills are never repaid, so this can't read as a recoverable gap.
+        let pension = IncomeSource(name: "Pension", annualAmount: 48_000, startAge: 55)
+        var profile = makeProfile(
+            people: [Person(name: "Test", currentAge: 50, lifeExpectancy: 70)],
+            assets: [Asset(name: "Checking", category: .checking, balance: 50_000, annualGrowthRate: 0)],
+            incomeSources: [pension],
+            variableMonthlySpending: 4000
+        )
+        profile.spending.annualInflationRate = 0
+        profile.incomeTaxSettings.applyIncomeTax = false
+        profile.liquiditySettings.checkingFloor = 0
+        let result = ProjectionEngine.project(profile: profile)
+        XCTAssertNotEqual(result.status, .warning)
+        XCTAssertNotNil(result.yearsUntilMoneyRunsOut)
+        XCTAssertFalse(result.goalMet)
+    }
+
+    func testRetirementWithdrawalIsTaxedOnTopOfOtherIncome() {
+        var profile = makeProfile(
+            people: [Person(name: "Test", currentAge: 65, lifeExpectancy: 85)],
+            assets: [Asset(name: "401k", category: .retirement401k, balance: 2_000_000, annualGrowthRate: 0)],
+            incomeSources: [IncomeSource(name: "Pension", annualAmount: 60_000, startAge: 60)],
+            variableMonthlySpending: 100_000.0 / 12
+        )
+        profile.incomeTaxSettings.applyIncomeTax = true
+        let firstYear = ProjectionEngine.project(profile: profile).yearByYear[0]
+        let gross = -firstYear.assetSnapshots[0].netContribution
+        let stackedTax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: 60_000 + gross, isMarried: false)
+        XCTAssertEqual(firstYear.totalTaxPaid, stackedTax, accuracy: 5, "pension and withdrawal share one deduction and one set of brackets")
+        XCTAssertEqual(60_000 + gross - firstYear.totalTaxPaid, 100_000, accuracy: 5, "after tax, the year's spending is exactly covered")
+        XCTAssertEqual(firstYear.unmetShortfall, 0, accuracy: 1)
+    }
 }

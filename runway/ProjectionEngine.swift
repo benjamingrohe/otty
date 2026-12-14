@@ -53,6 +53,10 @@ nonisolated struct YearProjection: Identifiable {
     var incomeSnapshots: [IncomeYearSnapshot]
     var fixedExpenseSnapshots: [FixedExpenseYearSnapshot] = []
     var variableSpendingThisYear: Double = 0
+    // Unpaid bills carried forward at year end (cumulative). A gap year's unmet
+    // spending doesn't vanish: later surpluses or withdrawals must repay it first.
+    // unmetShortfall stays the NEW shortfall added this year, so sums of it are unchanged.
+    var outstandingShortfall: Double = 0
 }
 
 // MARK: - The overall result of running a projection
@@ -77,7 +81,7 @@ nonisolated struct ProjectionResult {
     var shortfallRecoveryYearIndex: Int? {
         guard let firstShortfallYear else { return nil }
         let lastShortfallIndex = yearByYear
-            .filter { $0.yearIndex >= firstShortfallYear && $0.unmetShortfall > 1 }
+            .filter { $0.yearIndex >= firstShortfallYear && ($0.unmetShortfall > 1 || $0.outstandingShortfall > 1) }
             .map { $0.yearIndex }
             .max()
         guard let lastShortfallIndex else { return nil }
@@ -139,7 +143,9 @@ nonisolated struct ProjectionEngine {
             }
             switch asset.category {
             case .realEstate:
-                guard let saleYear = saleYearByAsset[asset.id] else { return true }
+                // A home with no planned sale is never spendable: it can't pay bills
+                // unless the person decides to sell it (a what-if or a plan event).
+                guard let saleYear = saleYearByAsset[asset.id] else { return false }
                 return yearIndex >= saleYear
             case .retirement401k:
                 // Locked until age 60 — approximates the real-world 59½ early-withdrawal
@@ -231,6 +237,9 @@ nonisolated struct ProjectionEngine {
             ?? profile.assets.first(where: { $0.category != .realEstate })?.id
             ?? profile.assets.first?.id
 
+        // Bills that couldn't be paid in earlier years, still owed (see YearProjection.outstandingShortfall).
+        var outstandingShortfall: Double = 0
+
         for yearIndex in 0...totalYears {
             // One-time life-event cash impacts (windfalls or costs) land
             // here, before anything else this year — a single additive
@@ -283,6 +292,9 @@ nonisolated struct ProjectionEngine {
 
             let rawTotalIncome = rawOrdinaryIncome + rawSocialSecurityIncome
             var incomeTaxThisYear: Double = 0
+            // Taxable ordinary income already counted this year, so a 401(k)/IRA
+            // withdrawal is taxed ON TOP of it (same deduction and brackets used once).
+            var ordinaryTaxableBase: Double = 0
             if profile.incomeTaxSettings.applyIncomeTax {
                 // Reuses the same ordinary-income bracket calculator already
                 // built for retirement withdrawal tax — the underlying math
@@ -292,6 +304,7 @@ nonisolated struct ProjectionEngine {
                 // Security; only the source differs.
                 let taxableSocialSecurity = rawSocialSecurityIncome * profile.incomeTaxSettings.socialSecurityTaxablePortion
                 let taxableIncome = rawOrdinaryIncome + taxableSocialSecurity
+                ordinaryTaxableBase = taxableIncome
                 incomeTaxThisYear = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: taxableIncome, isMarried: isMarried)
             }
             let totalIncome = rawTotalIncome - incomeTaxThisYear
@@ -329,6 +342,9 @@ nonisolated struct ProjectionEngine {
 
             // 3. Net cash flow before growth/withdrawal
             let netCashFlow = totalIncome - spendingThisYear
+            // Repaying earlier unpaid bills comes before anything else this year.
+            let outstandingBefore = outstandingShortfall
+            let netCashFlowAfterDebt = netCashFlow - outstandingBefore
 
             // 4. Grow every asset individually first
             var interimBalances: [UUID: Double] = [:]
@@ -389,7 +405,8 @@ nonisolated struct ProjectionEngine {
 
             let availableAssets = profile.assets.filter { isAvailable($0, at: yearIndex) }
 
-            if netCashFlow >= 0 {
+            if netCashFlowAfterDebt >= 0 {
+                outstandingShortfall = 0
                 // Surplus: reinvest proportionally across available assets only
                 let totalInterim = availableAssets.reduce(0) { $0 + (interimBalances[$1.id] ?? 0) }
                 for asset in profile.assets {
@@ -399,12 +416,12 @@ nonisolated struct ProjectionEngine {
                     }
                     let interim = interimBalances[asset.id] ?? 0
                     let share = totalInterim > 0 ? interim / totalInterim : (availableAssets.isEmpty ? 0 : 1.0 / Double(availableAssets.count))
-                    let contribution = netCashFlow * share
+                    let contribution = netCashFlowAfterDebt * share
                     netContributionByAsset[asset.id] = contribution
                     interimBalances[asset.id] = interim + contribution
                 }
             } else {
-                var remainingNetNeeded = -netCashFlow
+                var remainingNetNeeded = -netCashFlowAfterDebt
 
                 let taxFreeAssets = availableAssets.filter { $0.category.taxTreatment == .taxFree }
                 let capGainsAssets = availableAssets.filter { $0.category.taxTreatment == .taxableCapitalGains }
@@ -457,9 +474,9 @@ nonisolated struct ProjectionEngine {
                 if remainingNetNeeded > 0 && !taxDeferredAssets.isEmpty {
                     let deferredTotal = taxDeferredAssets.reduce(0) { $0 + (interimBalances[$1.id] ?? 0) }
                     if deferredTotal > 0 {
-                        let grossNeeded = TaxCalculator.grossUpForOrdinaryIncomeTax(netNeeded: remainingNetNeeded, isMarried: isMarried)
+                        let grossNeeded = TaxCalculator.grossUpForOrdinaryIncomeTax(netNeeded: remainingNetNeeded, isMarried: isMarried, otherTaxableIncome: ordinaryTaxableBase)
                         let grossWithdrawal = min(grossNeeded, deferredTotal)
-                        let tax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: grossWithdrawal, isMarried: isMarried)
+                        let tax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: grossWithdrawal, isMarried: isMarried, otherTaxableIncome: ordinaryTaxableBase)
 
                         var totalNetReceived: Double = 0
                         for asset in taxDeferredAssets {
@@ -490,7 +507,10 @@ nonisolated struct ProjectionEngine {
                     }
                 }
 
-                unmetShortfall = remainingNetNeeded
+                // Whatever is still unpaid is carried forward; only the part beyond the
+                // debt brought into this year counts as this year's NEW shortfall.
+                outstandingShortfall = remainingNetNeeded
+                unmetShortfall = max(remainingNetNeeded - outstandingBefore, 0)
             }
 
             // Optional: sweep any checking balance above its liquidity
@@ -532,8 +552,8 @@ nonisolated struct ProjectionEngine {
                     .filter { $0.category == .retirement401k && !isAvailable($0, at: yearIndex) }
                     .reduce(0.0) { $0 + (interimBalances[$1.id] ?? 0) }
 
-                couldCoverWithLockedRealEstate = lockedRealEstateValue >= unmetShortfall
-                couldCoverWithLockedEarly401k = locked401kValue >= unmetShortfall
+                couldCoverWithLockedRealEstate = lockedRealEstateValue >= outstandingShortfall
+                couldCoverWithLockedEarly401k = locked401kValue >= outstandingShortfall
             }
 
             // 5. Finalize balances for the year, build snapshots (equity-aware)
@@ -599,7 +619,8 @@ nonisolated struct ProjectionEngine {
                 assetSnapshots: assetSnapshots,
                 incomeSnapshots: incomeSnapshots,
                 fixedExpenseSnapshots: fixedExpenseSnapshotsThisYear,
-                variableSpendingThisYear: variableSpendingThisYearValue
+                variableSpendingThisYear: variableSpendingThisYearValue,
+                outstandingShortfall: outstandingShortfall
             ))
         }
 
@@ -624,7 +645,7 @@ nonisolated struct ProjectionEngine {
         var yearsUntilMoneyRunsOut: Int? = nil
         for i in stride(from: yearByYear.count - 1, through: 0, by: -1) {
             let year = yearByYear[i]
-            if year.unmetShortfall > shortfallTolerance {
+            if year.unmetShortfall > shortfallTolerance || year.outstandingShortfall > shortfallTolerance {
                 yearsUntilMoneyRunsOut = year.yearIndex
             } else {
                 break
@@ -643,13 +664,16 @@ nonisolated struct ProjectionEngine {
         }
 
         let endingBalance = yearByYear.last?.endingBalance ?? 0
+        // Bills still unpaid at the end mean the goal isn't met (except the
+        // spend-it-all final-year case cleared above).
+        let unpaidAtEnd = firstShortfallYear == nil ? 0 : (yearByYear.last?.outstandingShortfall ?? 0)
 
         let goalMet: Bool
         switch goal.goalType {
         case .zeroAtDeath:
-            goalMet = endingBalance >= 0
+            goalMet = endingBalance >= 0 && unpaidAtEnd <= shortfallTolerance
         case .leaveInheritance:
-            goalMet = endingBalance >= goal.inheritanceAmount
+            goalMet = endingBalance >= goal.inheritanceAmount && unpaidAtEnd <= shortfallTolerance
         }
 
         let status = calculateStatus(

@@ -279,7 +279,7 @@ nonisolated enum PlanTipsEngine {
     /// real shortfall from startIndex onward.
     private static func recoveryYearIndex(_ result: ProjectionResult, after startIndex: Int) -> Int {
         let lastShortfallIndex = result.yearByYear
-            .filter { $0.yearIndex >= startIndex && $0.unmetShortfall > 1 }
+            .filter { $0.yearIndex >= startIndex && ($0.unmetShortfall > 1 || $0.outstandingShortfall > 1) }
             .map { $0.yearIndex }
             .max()
         return (lastShortfallIndex ?? startIndex) + 1

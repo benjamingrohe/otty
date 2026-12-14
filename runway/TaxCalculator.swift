@@ -2,8 +2,8 @@ import Foundation
 
 /// A simplified tax engine for planning purposes only — NOT tax advice.
 /// Uses approximate 2024-style federal bracket figures, held flat across the
-/// simulation (not inflation-adjusted), ignores state taxes, and treats each
-/// year's retirement-account withdrawal as the household's only ordinary income.
+/// simulation (not inflation-adjusted) and ignores state taxes. A retirement-account
+/// withdrawal is taxed on top of the year's other ordinary income.
 nonisolated struct TaxBracket {
     let rate: Double
     let upTo: Double? // nil = no upper bound (top bracket)
@@ -64,20 +64,25 @@ nonisolated struct TaxCalculator {
     }
 
     /// Tax owed on a gross 401(k)/IRA withdrawal, after the standard deduction.
-    static func taxOnRetirementWithdrawal(grossWithdrawal: Double, isMarried: Bool) -> Double {
-        let taxableIncome = max(grossWithdrawal - standardDeduction(isMarried: isMarried), 0)
-        return ordinaryIncomeTax(onTaxableIncome: taxableIncome, isMarried: isMarried)
+    /// otherTaxableIncome: ordinary income already taxed this year (salary, pension,
+    /// taxable Social Security). The withdrawal is taxed on top of it, so the
+    /// deduction and lower brackets are only used once.
+    static func taxOnRetirementWithdrawal(grossWithdrawal: Double, isMarried: Bool, otherTaxableIncome: Double = 0) -> Double {
+        func total(_ income: Double) -> Double {
+            ordinaryIncomeTax(onTaxableIncome: max(income - standardDeduction(isMarried: isMarried), 0), isMarried: isMarried)
+        }
+        return total(otherTaxableIncome + grossWithdrawal) - total(otherTaxableIncome)
     }
 
     /// Solves (via binary search, since bracket tax is progressive/non-linear) for the
     /// gross 401(k)/IRA withdrawal needed so that, after tax, the household nets `netNeeded`.
-    static func grossUpForOrdinaryIncomeTax(netNeeded: Double, isMarried: Bool) -> Double {
+    static func grossUpForOrdinaryIncomeTax(netNeeded: Double, isMarried: Bool, otherTaxableIncome: Double = 0) -> Double {
         guard netNeeded > 0 else { return 0 }
         var low = netNeeded
         var high = netNeeded * 2 + 100_000
         for _ in 0..<40 {
             let mid = (low + high) / 2
-            let tax = taxOnRetirementWithdrawal(grossWithdrawal: mid, isMarried: isMarried)
+            let tax = taxOnRetirementWithdrawal(grossWithdrawal: mid, isMarried: isMarried, otherTaxableIncome: otherTaxableIncome)
             let net = mid - tax
             if net < netNeeded {
                 low = mid
