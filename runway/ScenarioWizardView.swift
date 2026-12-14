@@ -197,7 +197,7 @@ struct ScenarioWizardView: View {
                             }
                         } label: {
                             HStack(spacing: 6) {
-                                Text(currentStep == totalSteps - 1 ? "Save Scenario" : "Next")
+                                Text(currentStep == totalSteps - 1 ? "Save scenario" : "Next")
                                 if currentStep < totalSteps - 1 {
                                     Image(systemName: "chevron.right")
                                 }
@@ -260,7 +260,7 @@ struct ScenarioWizardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("NAME").ottyEyebrow()
+                    Text("Name").ottyEyebrow()
                     TextField("e.g. Move to Portugal, Career break", text: $name)
                         .font(.system(size: 16))
                         .padding(.vertical, 10)
@@ -274,8 +274,8 @@ struct ScenarioWizardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("WHEN").ottyEyebrow()
-                    Stepper("Starts in \(startYear)", value: $startYear, in: yearRange)
+                    Text("When").ottyEyebrow()
+                    Stepper("Starts in \(String(startYear))", value: $startYear, in: yearRange)
                         .onChange(of: startYear) { _, newStart in
                             if hasEndYear && endYear < newStart {
                                 endYear = newStart
@@ -284,11 +284,11 @@ struct ScenarioWizardView: View {
                     Toggle("This is temporary", isOn: $hasEndYear.animation())
                         .tint(OttyTheme.primary)
                     if hasEndYear {
-                        Stepper("Ends in \(endYear)", value: $endYear, in: startYear...yearRange.upperBound)
+                        Stepper("Ends in \(String(endYear))", value: $endYear, in: startYear...yearRange.upperBound)
                     }
                     Text(hasEndYear
-                         ? "Your plan follows these changes from \(startYear) through \(endYear), then reverts to normal."
-                         : "Your plan follows these changes starting \(startYear), permanently.")
+                         ? "Your plan follows these changes from \(String(startYear)) through \(String(endYear)), then reverts to normal."
+                         : "Your plan follows these changes starting \(String(startYear)), permanently.")
                         .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                 }
@@ -305,7 +305,7 @@ struct ScenarioWizardView: View {
             VStack(alignment: .leading, spacing: 20) {
                 if !viewModel.profile.incomeSources.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("YOUR EXISTING INCOME").ottyEyebrow()
+                        Text("Your existing income").ottyEyebrow()
                         ForEach(viewModel.profile.incomeSources) { source in
                             ScenarioItemAdjustmentRow(
                                 name: source.name,
@@ -325,7 +325,7 @@ struct ScenarioWizardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("NEW INCOME FOR THIS SCENARIO").ottyEyebrow()
+                    Text("New income for this scenario").ottyEyebrow()
 
                     ForEach($newIncomeSources) { $source in
                         VStack(alignment: .leading, spacing: 8) {
@@ -362,7 +362,7 @@ struct ScenarioWizardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("VARIABLE SPENDING").ottyEyebrow()
+                    Text("Variable spending").ottyEyebrow()
                     Toggle("Set a new monthly baseline", isOn: $changesVariableSpending.animation())
                         .tint(OttyTheme.primary)
                     if changesVariableSpending {
@@ -383,7 +383,7 @@ struct ScenarioWizardView: View {
 
                 if !viewModel.profile.spending.fixedExpenses.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("YOUR EXISTING FIXED EXPENSES").ottyEyebrow()
+                        Text("Your existing fixed expenses").ottyEyebrow()
                         ForEach(viewModel.profile.spending.fixedExpenses) { expense in
                             ScenarioItemAdjustmentRow(
                                 name: expense.name,
@@ -438,7 +438,7 @@ struct ScenarioWizardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(name.isEmpty ? "Untitled Scenario" : name)
+                    Text(name.isEmpty ? "Untitled scenario" : name)
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.textPrimary)
                     Text(hasEndYear ? "\(startYear)–\(endYear)" : "Starting \(startYear)")
@@ -448,7 +448,7 @@ struct ScenarioWizardView: View {
                 .ottyCard()
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("WHAT CHANGES").ottyEyebrow()
+                    Text("What changes").ottyEyebrow()
                     if reviewChanges.isEmpty {
                         Text("Nothing changed yet — go back and adjust something to see its effect.")
                             .font(.caption)

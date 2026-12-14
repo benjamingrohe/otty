@@ -34,7 +34,7 @@ struct RetirementTimingEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("WHEN DO YOU WANT TO STOP WORKING?").ottyEyebrow()
+            Text("When do you want to stop working?").ottyEyebrow()
 
             ForEach(RetirementIntent.allCases) { option in
                 TimingOptionRow(

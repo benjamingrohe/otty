@@ -39,9 +39,9 @@ struct HomeView: View {
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         switch hour {
-        case 0..<12: return "GOOD MORNING"
-        case 12..<17: return "GOOD AFTERNOON"
-        default: return "GOOD EVENING"
+        case 0..<12: return "Good morning"
+        case 12..<17: return "Good afternoon"
+        default: return "Good evening"
         }
     }
 
@@ -76,7 +76,7 @@ struct HomeView: View {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(greeting).ottyEyebrow()
-                                Text("Your Plan")
+                                Text("Your plan")
                                     .font(OttyTheme.headline(30))
                                     .foregroundStyle(OttyTheme.textPrimary)
                             }
@@ -306,14 +306,14 @@ struct CheckInTimelineCard: View {
     var body: some View {
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
-                Text("CHECK-IN JOURNEY").ottyEyebrow()
+                Text("Check-in journey").ottyEyebrow()
 
                 HStack(spacing: 0) {
-                    statBlock(value: "\(streak)", label: "Current Streak", icon: "flame.fill", color: .orange)
+                    statBlock(value: "\(streak)", label: "Current streak", icon: "flame.fill", color: .orange)
                     Spacer()
-                    statBlock(value: "\(longestStreak)", label: "Best Streak", icon: "star.fill", color: OttyTheme.numberAccent)
+                    statBlock(value: "\(longestStreak)", label: "Best streak", icon: "star.fill", color: OttyTheme.numberAccent)
                     Spacer()
-                    statBlock(value: "\(totalMonthsCheckedIn)", label: "Total Months", icon: "checkmark.seal.fill", color: OttyTheme.primary)
+                    statBlock(value: "\(totalMonthsCheckedIn)", label: "Months checked in", icon: "checkmark.seal.fill", color: OttyTheme.primary)
                 }
 
                 if !achievedMilestones.isEmpty {
@@ -323,7 +323,7 @@ struct CheckInTimelineCard: View {
                                 Image(systemName: milestone.icon)
                                 Text(milestone.label)
                             }
-                            .font(.caption2.bold())
+                            .font(.caption.bold())
                             .foregroundStyle(OttyTheme.primary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
@@ -372,7 +372,7 @@ struct CheckInTimelineCard: View {
                     .foregroundStyle(OttyTheme.textPrimary)
             }
             Text(label)
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
         }
     }
@@ -401,7 +401,7 @@ struct CheckInTimelineCard: View {
                 icon(for: entry.status)
             }
             Text(entry.displayLabel)
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(entry.status == .upcoming ? OttyTheme.textSecondary.opacity(0.6) : OttyTheme.textSecondary)
         }
         .contentShape(Rectangle())
@@ -439,7 +439,7 @@ struct CheckInTimelineCard: View {
         switch status {
         case .start: return OttyTheme.numberAccent
         case .completed: return OttyTheme.primary
-        case .missed: return OttyTheme.warning.opacity(0.4)
+        case .missed: return Color.gray.opacity(0.35)
         case .pending: return .orange
         case .upcoming: return .gray.opacity(0.35)
         }
@@ -449,7 +449,7 @@ struct CheckInTimelineCard: View {
         switch status {
         case .start: return OttyTheme.numberAccent.opacity(0.12)
         case .completed: return OttyTheme.primary.opacity(0.12)
-        case .missed: return OttyTheme.warning.opacity(0.06)
+        case .missed: return Color.gray.opacity(0.05)
         case .pending: return .orange.opacity(0.1)
         case .upcoming: return .gray.opacity(0.05)
         }
@@ -467,7 +467,8 @@ struct CheckInTimelineCard: View {
         case .completed:
             Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(OttyTheme.primary)
         case .missed:
-            Image(systemName: "xmark").font(.caption).foregroundStyle(OttyTheme.warning.opacity(0.7))
+            // A missed month isn't a failure: show it as a quiet gap, not a red X.
+            Image(systemName: "minus").font(.caption).foregroundStyle(.gray)
         case .pending:
             Image(systemName: "ellipsis").font(.caption.bold()).foregroundStyle(.orange)
         case .upcoming:
@@ -536,10 +537,10 @@ struct PremiumStatusCard: View {
 
     private var statusLabel: String {
         switch status {
-        case .green: return "ON TRACK"
-        case .yellow: return "AT RISK"
-        case .warning: return "TEMPORARY GAP"
-        case .red: return "OFF TRACK"
+        case .green: return "On track"
+        case .yellow: return "At risk"
+        case .warning: return "Temporary gap"
+        case .red: return "Off track"
         }
     }
 
@@ -592,11 +593,10 @@ struct PremiumStatusCard: View {
                     Text(statusLabel)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.85))
-                        .tracking(0.5)
                 }
                 Spacer()
                 Text("Goal: \(goalText)")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(0.6))
                 Button {
                     withAnimation(.easeInOut(duration: 0.5)) { isFlipped = true }
@@ -617,10 +617,9 @@ struct PremiumStatusCard: View {
                 // The plan doesn't run out for good, but money is short somewhere along the way —
                 // and no retirement age closes that gap on its own. Say so rather than naming an age.
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("YOUR PLAN HAS A GAP STARTING AT AGE")
-                        .font(.system(size: 11, weight: .semibold))
+                    Text("Your plan has a gap starting at age")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
-                        .tracking(0.5)
                     Text(String(gapAge))
                         .font(.system(size: 44, weight: .bold, design: .serif))
                         .foregroundStyle(.white)
@@ -631,7 +630,7 @@ struct PremiumStatusCard: View {
                 if let contextCaption {
                     contextCaptionView(contextCaption)
                 } else {
-                    Text("See Address the Gap for ways to bridge it.")
+                    Text("See \"What you can do\" in Insights for ways to bridge it.")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.6))
                 }
@@ -644,10 +643,9 @@ struct PremiumStatusCard: View {
                 let runOutYear = summary.runOutCalendarYear ?? summary.retirementCalendarYear
                 let yearsShort = summary.yearsShortOfGoal ?? 0
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("YOUR CURRENT PLAN RUNS OUT AT AGE")
-                        .font(.system(size: 11, weight: .semibold))
+                    Text("Your current plan runs out at age")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
-                        .tracking(0.5)
                     Text(String(runOutAge))
                         .font(.system(size: 44, weight: .bold, design: .serif))
                         .foregroundStyle(.white)
@@ -675,10 +673,9 @@ struct PremiumStatusCard: View {
                 balanceStatsRow
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("YOU CAN RETIRE AT AGE")
-                        .font(.system(size: 11, weight: .semibold))
+                    Text("You can retire at age")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.6))
-                        .tracking(0.5)
                     Text(String(summary.retirementAge ?? summary.currentAge))
                         .font(.system(size: 44, weight: .bold, design: .serif))
                         .foregroundStyle(.white)
@@ -721,8 +718,8 @@ struct PremiumStatusCard: View {
     private var balanceStatsRow: some View {
         HStack(spacing: 24) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("STARTING BALANCE (AGE \(summary.retirementAge ?? summary.currentAge))")
-                    .font(.system(size: 10, weight: .semibold))
+                Text("Starting balance (age \(summary.retirementAge ?? summary.currentAge))")
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 Text(displayedBalance ?? summary.startingBalanceAtRetirement, format: .currency(code: "USD").precision(.fractionLength(0)))
                     .font(.system(size: 17, weight: .bold, design: .serif))
@@ -730,8 +727,8 @@ struct PremiumStatusCard: View {
                     .contentTransition(.numericText())
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("AT AGE \(summary.lifeExpectancyAge)")
-                    .font(.system(size: 10, weight: .semibold))
+                Text("At age \(summary.lifeExpectancyAge)")
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 Text(summary.balanceAtLifeExpectancy, format: .currency(code: "USD").precision(.fractionLength(0)))
                     .font(.system(size: 17, weight: .bold, design: .serif))
@@ -770,10 +767,9 @@ struct PremiumStatusCard: View {
     private var backFace: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("WHY AN AGE, NOT A NUMBER?")
+                Text("Why an age, not a number?")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Color(red: 0.173, green: 0.173, blue: 0.165))
-                    .tracking(0.3)
                 Spacer()
                 Button {
                     withAnimation(.easeInOut(duration: 0.5)) { isFlipped = false }
@@ -799,7 +795,7 @@ struct PremiumStatusCard: View {
                     DebugProjectionView(viewModel: viewModel, overrideYearByYear: summary.testYearByYear, overrideTitle: "Retire at \(summary.retirementAge.map(String.init) ?? "?") — Test")
                 } label: {
                     Text("Debug: inspect retirement-age test (year-by-year)")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color(red: 0.239, green: 0.239, blue: 0.227).opacity(0.7))
                 }
             }
@@ -862,7 +858,7 @@ struct SpendingRoomCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("THIS MONTH'S VARIABLE SPENDING PLAN").ottyEyebrow()
+            Text("This month's variable spending plan").ottyEyebrow()
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(currentFlexibleMonthlySpending, format: .currency(code: "USD").precision(.fractionLength(0)))
@@ -1019,7 +1015,7 @@ struct AssetAllocationCard: View {
     var body: some View {
         if !categoryBreakdown.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                Text("ASSET ALLOCATION").ottyEyebrow()
+                Text("Asset allocation").ottyEyebrow()
 
                 GeometryReader { geo in
                     HStack(spacing: 1.5) {
@@ -1059,7 +1055,7 @@ struct AssetAllocationCard: View {
 
                 Divider()
                 Text("Rule of thumb: hold about (110 minus your age)% in stocks — \(Int(recommendedStockPercent))% at age \(currentAge). Only reflects Stocks/Brokerage; other holdings may include their own mix. Not financial advice.")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(OttyTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1092,7 +1088,7 @@ struct LastMonthSpendingRecapCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("LAST MONTH'S VARIABLE SPENDING").ottyEyebrow()
+            Text("Last month's variable spending").ottyEyebrow()
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(variablePortion, format: .currency(code: "USD").precision(.fractionLength(0)))
@@ -1226,7 +1222,7 @@ struct MonthlyHistoryCard: View {
     var body: some View {
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Text("MONTHLY HISTORY")
+                Text("Monthly history")
                     .ottyEyebrow()
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
@@ -1276,12 +1272,12 @@ struct MonthlyHistoryCard: View {
                 }
                 if let balance = entry.balance {
                     Text("\(balance, format: .currency(code: "USD").precision(.fractionLength(0))) balance")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                 }
                 if entry.spending == nil && entry.balance == nil {
                     Text("No data")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                 }
             }
@@ -1343,7 +1339,7 @@ struct MonthlyHistoryCard: View {
                     }
                     if let yearEndBalance {
                         Text("Ended at \(yearEndBalance, format: .currency(code: "USD").precision(.fractionLength(0)))")
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
                 }

@@ -52,7 +52,7 @@ struct CheckInHistoryView: View {
             }
 
             if !sortedSnapshots.isEmpty {
-                Text("PAST CHECK-INS").ottyEyebrow()
+                Text("Past check-ins").ottyEyebrow()
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 10, leading: 26, bottom: 2, trailing: 20))
@@ -65,7 +65,7 @@ struct CheckInHistoryView: View {
                                 .font(.subheadline.bold())
                                 .foregroundStyle(OttyTheme.textPrimary)
                             Text("Checked in \(recordedDateLabel(snapshot.date)) for \(viewModel.monthDisplayName(snapshot.monthKey))")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(OttyTheme.textSecondary)
                         }
 
@@ -77,14 +77,14 @@ struct CheckInHistoryView: View {
                         // so both belong on this summary equally.
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("SPENDING").ottyEyebrow()
+                                Text("Spending").ottyEyebrow()
                                 Text(spendingAmount, format: .currency(code: "USD").precision(.fractionLength(0)))
                                     .font(.subheadline.bold())
                                     .foregroundStyle(OttyTheme.numberAccent)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
-                                Text("BALANCE").ottyEyebrow()
+                                Text("Balance").ottyEyebrow()
                                 Text(snapshot.totalAssetValue, format: .currency(code: "USD").precision(.fractionLength(0)))
                                     .font(.subheadline.bold())
                                     .foregroundStyle(OttyTheme.textPrimary)
@@ -94,7 +94,7 @@ struct CheckInHistoryView: View {
                         Button {
                             checkInTargetMonth = snapshot.monthKey
                         } label: {
-                            Text("Update Info")
+                            Text("Update info")
                                 .font(.caption.bold())
                                 .foregroundStyle(OttyTheme.primary)
                         }

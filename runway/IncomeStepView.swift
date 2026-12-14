@@ -169,7 +169,7 @@ struct AddIncomeSheet: View {
                 }
 
                 if viewModel.profile.household.type == .couple {
-                    Section("Belongs To") {
+                    Section("Belongs to") {
                         Picker("Owner", selection: $ownerID) {
                             Text("Joint").tag(UUID?.none)
                             ForEach(viewModel.profile.household.people) { person in
@@ -182,7 +182,7 @@ struct AddIncomeSheet: View {
             .scrollContentBackground(.hidden)
             .background(OttyBackgroundView())
             .tint(OttyTheme.primary)
-            .navigationTitle(isEditing ? "Edit Income" : "Add Income")
+            .navigationTitle(isEditing ? "Edit income" : "Add income")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -204,7 +204,7 @@ struct AddIncomeSheet: View {
                     .foregroundStyle(OttyTheme.textPrimary)
             }
 
-            Section("Annual Amount") {
+            Section("Annual amount") {
                 LiveCurrencyField(placeholder: "Amount", value: $annualAmount)
             }
 
@@ -249,12 +249,12 @@ struct AddIncomeSheet: View {
                 }
                 .pickerStyle(.inline)
             } header: {
-                Text("When Will You Start Claiming?")
+                Text("When will you start claiming?")
             }
 
             Section {
                 HStack {
-                    Text("Resulting Annual Benefit")
+                    Text("Resulting annual benefit")
                     Spacer()
                     Text(computedSocialSecurityAnnualAmount, format: .currency(code: "USD").precision(.fractionLength(0)))
                         .font(.headline)

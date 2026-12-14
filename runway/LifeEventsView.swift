@@ -76,20 +76,20 @@ struct LifeEventsView: View {
                     emptyState
                 }
             }
-            .navigationTitle("Life Events")
+            .navigationTitle("Life events")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button {
                             isShowingTemplatePicker = true
                         } label: {
-                            Label("Add a Life Event", systemImage: "calendar.badge.plus")
+                            Label("Add a life event", systemImage: "calendar.badge.plus")
                         }
                         if !hasRetirementTarget {
                             Button {
                                 setDefaultRetirementTarget()
                             } label: {
-                                Label("Set Retirement Target", systemImage: "target")
+                                Label("Set retirement target", systemImage: "target")
                             }
                         }
                     } label: {
@@ -176,10 +176,9 @@ struct LifeEventsView: View {
     /// the lane costs about 90pt of it.
     private var chartLayerPicker: some View {
         HStack(spacing: 10) {
-            Text("CHART")
-                .font(.system(size: 11, weight: .semibold))
+            Text("Chart")
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(OttyTheme.textSecondary)
-                .tracking(0.3)
             Picker("Chart", selection: $chartLayer) {
                 ForEach(TimelineChartLayer.allCases) { layer in
                     Text(layer.rawValue).tag(layer)
@@ -244,7 +243,7 @@ struct LifeEventsView: View {
             Button {
                 isShowingTemplatePicker = true
             } label: {
-                Text("Add a Life Event")
+                Text("Add a life event")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 20)

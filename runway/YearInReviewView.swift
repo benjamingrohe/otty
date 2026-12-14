@@ -108,7 +108,7 @@ struct YearInReviewView: View {
                 VStack(spacing: 6) {
                     Text("🎉")
                         .font(.system(size: 44))
-                    Text("\(year) in Review")
+                    Text("\(year) in review")
                         .font(OttyTheme.headline(26))
                         .foregroundStyle(OttyTheme.textPrimary)
                 }
@@ -132,7 +132,7 @@ struct YearInReviewView: View {
             .padding()
         }
         .ottyBackground()
-        .navigationTitle("\(year) in Review")
+        .navigationTitle("\(year) in review")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -140,7 +140,7 @@ struct YearInReviewView: View {
         let change = end - start
         let percentChange = start != 0 ? (change / start) * 100 : 0
         return VStack(alignment: .leading, spacing: 10) {
-            Text("BALANCE").ottyEyebrow()
+            Text("Balance").ottyEyebrow()
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Start of \(year)").font(.caption).foregroundStyle(OttyTheme.textSecondary)
@@ -172,13 +172,13 @@ struct YearInReviewView: View {
 
     private var consistencyCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("CHECK-IN CONSISTENCY").ottyEyebrow()
+            Text("Check-in consistency").ottyEyebrow()
             HStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(data.monthsCompleted)/12")
                         .font(.system(size: 22, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.textPrimary)
-                    Text("Months Checked In").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Months checked in").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
@@ -187,7 +187,7 @@ struct YearInReviewView: View {
                             .font(.system(size: 22, weight: .bold, design: .serif))
                             .foregroundStyle(OttyTheme.textPrimary)
                     }
-                    Text("Best Streak This Year").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Best streak this year").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
             }
         }
@@ -197,7 +197,7 @@ struct YearInReviewView: View {
 
     private var spendingCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("SPENDING").ottyEyebrow()
+            Text("Spending").ottyEyebrow()
             if let average = data.averageSpending {
                 Text("Averaged \(average, format: .currency(code: "USD").precision(.fractionLength(0)))/mo")
                     .font(.subheadline.bold())
@@ -228,7 +228,7 @@ struct YearInReviewView: View {
         let improved = statusRank(end) > statusRank(start)
         let declined = statusRank(end) < statusRank(start)
         return VStack(alignment: .leading, spacing: 10) {
-            Text("PLAN STATUS").ottyEyebrow()
+            Text("Plan status").ottyEyebrow()
             HStack(spacing: 10) {
                 statusPill(start)
                 Image(systemName: "arrow.right").foregroundStyle(OttyTheme.textSecondary.opacity(0.5))

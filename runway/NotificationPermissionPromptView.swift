@@ -41,14 +41,14 @@ struct NotificationPermissionPromptView: View {
                         onContinue()
                     }
                 } label: {
-                    Text("Enable Reminders")
+                    Text("Enable reminders")
                 }
                 .buttonStyle(.ottyPrimary)
 
                 Button {
                     onContinue()
                 } label: {
-                    Text("Not Now")
+                    Text("Not now")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(OttyTheme.textSecondary)
                 }

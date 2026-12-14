@@ -37,7 +37,7 @@ struct ProfileView: View {
 
                 // Household
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("HOUSEHOLD").ottyEyebrow()
+                    Text("Household").ottyEyebrow()
                     ForEach(viewModel.profile.household.people) { person in
                         HStack {
                             Text(person.name)
@@ -58,7 +58,7 @@ struct ProfileView: View {
                 .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
 
                 // Assets
-                Text("ASSETS").ottyEyebrow()
+                Text("Assets").ottyEyebrow()
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 10, leading: 26, bottom: 2, trailing: 20))
@@ -119,7 +119,7 @@ struct ProfileView: View {
                 .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 8, trailing: 20))
 
                 // Income Sources
-                Text("INCOME SOURCES").ottyEyebrow()
+                Text("Income sources").ottyEyebrow()
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 10, leading: 26, bottom: 2, trailing: 20))
@@ -181,12 +181,12 @@ struct ProfileView: View {
 
                 // Spending & Goal
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("SPENDING & GOAL").ottyEyebrow()
+                    Text("Spending & goal").ottyEyebrow()
                     Button {
                         showingSpendingEditor = true
                     } label: {
                         HStack {
-                            Text("Annual Spending")
+                            Text("Annual spending")
                                 .foregroundStyle(OttyTheme.textPrimary)
                             Spacer()
                             Text(viewModel.profile.spending.currentAnnualSpending, format: .currency(code: "USD").precision(.fractionLength(0)))
@@ -225,7 +225,7 @@ struct ProfileView: View {
                         CheckInHistoryView(viewModel: viewModel)
                     } label: {
                         HStack {
-                            Label("Monthly Check-In", systemImage: "calendar.badge.clock")
+                            Label("Monthly check-in", systemImage: "calendar.badge.clock")
                                 .foregroundStyle(OttyTheme.textPrimary)
                             Spacer()
                             if viewModel.checkInStreak > 0 {
@@ -256,7 +256,7 @@ struct ProfileView: View {
                 Button {
                     showingWizard = true
                 } label: {
-                    Text("Edit All Details")
+                    Text("Edit all details")
                 }
                 .buttonStyle(.ottyPrimary)
                 .listRowSeparator(.hidden)
@@ -399,7 +399,7 @@ struct ProfileView: View {
                 // Saved scenarios — a real, user-facing feature (not gated):
                 // save named snapshots of the whole profile to compare setups
                 // and switch back later.
-                Text("SAVED SCENARIOS").ottyEyebrow()
+                Text("Saved scenarios").ottyEyebrow()
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 10, leading: 26, bottom: 2, trailing: 20))
@@ -475,7 +475,7 @@ struct ProfileView: View {
                     Button(role: .destructive) {
                         showingResetConfirmation = true
                     } label: {
-                        Label("Restart Onboarding", systemImage: "arrow.counterclockwise")
+                        Label("Restart onboarding", systemImage: "arrow.counterclockwise")
                     }
                     .foregroundStyle(OttyTheme.warning)
                     Text("Wipes all data and takes you back through the setup wizard from scratch.")
@@ -539,10 +539,10 @@ struct ProfileView: View {
             .sheet(isPresented: $showingInjectMonthSheet) {
                 NavigationStack {
                     Form {
-                        Section("Which Month") {
+                        Section("Which month") {
                             Stepper("\(injectMonthsAgo) month\(injectMonthsAgo == 1 ? "" : "s") ago", value: $injectMonthsAgo, in: 1...36)
                         }
-                        Section("Spend Amount") {
+                        Section("Spend amount") {
                             LiveCurrencyField(placeholder: "Amount", value: $injectSpendAmount)
                             Text("Your current budget is \(viewModel.monthlyBudget, format: .currency(code: "USD").precision(.fractionLength(0)))/mo — enter above or below it to test over- or under-spending.")
                                 .font(.caption)

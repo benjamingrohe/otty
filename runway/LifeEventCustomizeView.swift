@@ -160,7 +160,7 @@ struct LifeEventCustomizeView: View {
                     }
 
                     if template == .sellRealEstate, realEstateAssets.count > 1 {
-                        sectionCard(title: "WHICH PROPERTY") {
+                        sectionCard(title: "Which property") {
                             Picker("Property", selection: $selectedAssetID) {
                                 ForEach(realEstateAssets) { asset in
                                     Text(asset.name).tag(asset.id as UUID?)
@@ -174,7 +174,7 @@ struct LifeEventCustomizeView: View {
                         }
                     }
 
-                    sectionCard(title: "ONE-TIME IMPACT") {
+                    sectionCard(title: "One-time impact") {
                         if isOneTimeImpactPositiveOnly {
                             HStack(spacing: 10) {
                                 Text("Amount")
@@ -194,7 +194,7 @@ struct LifeEventCustomizeView: View {
                     }
 
                     if template.allowsOngoingChanges {
-                        sectionCard(title: "ONGOING CHANGES") {
+                        sectionCard(title: "Ongoing changes") {
                             if template.usesAbsoluteOngoingValues {
                                 absoluteAmountRow(
                                     label: "New monthly fixed costs (rent/mortgage, etc.)",
@@ -219,7 +219,7 @@ struct LifeEventCustomizeView: View {
                         }
                     }
 
-                    sectionCard(title: "WHEN") {
+                    sectionCard(title: "When") {
                         if isEditing {
                             HStack {
                                 Text("Year placed")
@@ -231,7 +231,7 @@ struct LifeEventCustomizeView: View {
                                     .foregroundStyle(OttyTheme.textPrimary)
                             }
                             Text("Drag on the timeline to move it instead.")
-                                .font(.system(size: 11))
+                                .font(.system(size: 12))
                                 .foregroundStyle(OttyTheme.textSecondary)
                         } else {
                             Stepper(value: $calendarYear, in: (Calendar.current.component(.year, from: Date()))...(Calendar.current.component(.year, from: Date()) + 60)) {
@@ -260,7 +260,7 @@ struct LifeEventCustomizeView: View {
                     Button {
                         save()
                     } label: {
-                        Text(isEditing ? "Save Changes" : "Add to Timeline")
+                        Text(isEditing ? "Save changes" : "Add to timeline")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
@@ -292,9 +292,8 @@ struct LifeEventCustomizeView: View {
     private func sectionCard<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(OttyTheme.textSecondary)
-                .tracking(0.3)
             content()
         }
         .padding(14)
@@ -322,7 +321,7 @@ struct LifeEventCustomizeView: View {
                     .foregroundStyle(OttyTheme.textSecondary)
             }
             Text("Currently \(currentValue.formatted(.currency(code: "USD").precision(.fractionLength(0))))/mo")
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(OttyTheme.textSecondary)
         }
     }

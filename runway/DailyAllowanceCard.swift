@@ -32,7 +32,7 @@ struct DailyAllowanceCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("DAILY ALLOWANCE").ottyEyebrow()
+            Text("Daily allowance").ottyEyebrow()
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(dailyAllowance, format: .currency(code: "USD").precision(.fractionLength(0)))

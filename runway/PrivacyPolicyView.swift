@@ -30,7 +30,7 @@ struct PrivacyPolicyView: View {
                             .font(.subheadline)
                             .foregroundStyle(OttyTheme.textSecondary)
                             .multilineTextAlignment(.center)
-                        Button("Try Again") {
+                        Button("Try again") {
                             Task { await load() }
                         }
                         .buttonStyle(.ottyPrimary)

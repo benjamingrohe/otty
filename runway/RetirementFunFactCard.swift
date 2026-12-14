@@ -40,7 +40,7 @@ struct RetirementFunFactCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("DID YOU KNOW?").ottyEyebrow()
+                Text("Did you know?").ottyEyebrow()
                 Spacer()
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {

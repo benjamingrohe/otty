@@ -79,7 +79,7 @@ struct FeedbackRow: View {
             }
         } label: {
             HStack {
-                Label("Send Feedback", systemImage: "envelope")
+                Label("Send feedback", systemImage: "envelope")
                     .foregroundStyle(OttyTheme.textPrimary)
                 Spacer()
                 Image(systemName: "chevron.right")

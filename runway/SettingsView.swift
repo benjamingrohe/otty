@@ -60,7 +60,7 @@ struct SettingsView: View {
         ScrollView {
             VStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("LIQUIDITY SAFETY FLOORS").ottyEyebrow()
+                    Text("Liquidity safety floors").ottyEyebrow()
 
                     LiveCurrencyField(placeholder: "Savings Floor", value: savingsFloorBinding)
                         .ottyPillField()
@@ -75,8 +75,8 @@ struct SettingsView: View {
                 .ottyCard()
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("NOTIFICATIONS").ottyEyebrow()
-                    Toggle("Monthly Check-In Reminders", isOn: notificationsBinding)
+                    Text("Notifications").ottyEyebrow()
+                    Toggle("Monthly check-in reminders", isOn: notificationsBinding)
                         .tint(OttyTheme.primary)
                         .foregroundStyle(OttyTheme.textPrimary)
                     Text("A reminder on the 1st of each month to review your spending and balances.")
@@ -88,7 +88,7 @@ struct SettingsView: View {
                     Button {
                         sendTestNotification()
                     } label: {
-                        Label("Send Test Notification", systemImage: "bell.badge")
+                        Label("Send test notification", systemImage: "bell.badge")
                             .font(.system(size: 15, weight: .semibold))
                     }
                     .foregroundStyle(OttyTheme.primary)
@@ -99,8 +99,8 @@ struct SettingsView: View {
                 .ottyCard()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("PEER COMPARISON").ottyEyebrow()
-                    Toggle("Show How You Compare", isOn: $viewModel.showPeerComparison)
+                    Text("Peer comparison").ottyEyebrow()
+                    Toggle("Show how you compare", isOn: $viewModel.showPeerComparison)
                         .tint(OttyTheme.primary)
                         .foregroundStyle(OttyTheme.textPrimary)
                     Text("Adds a card on Home comparing your total assets and 401(k)/IRA balance against published national statistics for your age group. Off by default — these are broad population figures, not personalized targets, and comparison isn't for everyone.")
@@ -110,8 +110,8 @@ struct SettingsView: View {
                 .ottyCard()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("INCOME TAX").ottyEyebrow()
-                    Toggle("Apply Income Tax", isOn: $viewModel.profile.incomeTaxSettings.applyIncomeTax)
+                    Text("Income tax").ottyEyebrow()
+                    Toggle("Apply income tax", isOn: $viewModel.profile.incomeTaxSettings.applyIncomeTax)
                         .tint(OttyTheme.primary)
                         .foregroundStyle(OttyTheme.textPrimary)
                     Text("When on, salary and pension income are taxed using the same progressive federal brackets already used for retirement withdrawals, rather than treated as tax-free.")
@@ -129,7 +129,7 @@ struct SettingsView: View {
                 .ottyCard()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("ADVANCED SPENDING").ottyEyebrow()
+                    Text("Advanced spending").ottyEyebrow()
                     OttyPillStepper(label: "Inflation rate", value: inflationInt, range: 0...10)
                     Text("3% is a reasonable long-term default. Applies to variable spending and any fixed expense marked to keep pace with inflation.")
                         .font(.caption)
@@ -149,7 +149,7 @@ struct SettingsView: View {
 
                 if viewModel.profile.spending.phases.useSpendingCurve {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("PHASE AGES").ottyEyebrow()
+                        Text("Phase ages").ottyEyebrow()
                         OttyPillStepper(
                             label: "Go-Go ends at age",
                             value: $viewModel.profile.spending.phases.slowGoStartAge,
@@ -170,7 +170,7 @@ struct SettingsView: View {
                     .ottyCard()
 
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("SPENDING REDUCTION").ottyEyebrow()
+                        Text("Spending reduction").ottyEyebrow()
                         HStack {
                             Text("Slow-Go reduction").foregroundStyle(OttyTheme.textPrimary)
                             Spacer()
@@ -211,7 +211,7 @@ struct SettingsView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("LEGAL").ottyEyebrow()
+                    Text("Legal").ottyEyebrow()
                     NavigationLink {
                         LegalDocumentView(
                             title: "Privacy Policy",

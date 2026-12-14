@@ -112,7 +112,7 @@ struct MonthlyCheckInView: View {
                 .font(.system(size: 52))
                 .foregroundStyle(OttyTheme.primary)
 
-            Text("Quick Monthly Check-In")
+            Text("Quick monthly check-in")
                 .font(OttyTheme.headline(26))
                 .foregroundStyle(OttyTheme.textPrimary)
                 .multilineTextAlignment(.center)
@@ -128,11 +128,11 @@ struct MonthlyCheckInView: View {
             Button {
                 goTo(.spending)
             } label: {
-                Text("Let's Go")
+                Text("Let's go")
             }
             .buttonStyle(.ottyPrimary)
 
-            Button("Not Now") {
+            Button("Not now") {
                 viewModel.recordCheckInDismissed()
                 isPresented = false
             }
@@ -387,7 +387,7 @@ struct MonthlyCheckInView: View {
                 .scaleEffect(showStatusPop ? 1.0 : 0.4)
                 .opacity(showStatusPop ? 1 : 0)
 
-            Text("All Set!")
+            Text("All set!")
                 .font(OttyTheme.headline(28))
                 .foregroundStyle(OttyTheme.textPrimary)
 
@@ -443,7 +443,7 @@ struct MonthlyCheckInView: View {
             }
 
             VStack(spacing: 6) {
-                Text("PROJECTED BALANCE").ottyEyebrow()
+                Text("Projected balance").ottyEyebrow()
                 Text(displayedBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
                     .font(.system(size: 34, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.numberAccent)
@@ -507,7 +507,7 @@ struct MonthlyCheckInView: View {
                 viewModel.shouldAnimateHomeReveal = true
                 isPresented = false
             } label: {
-                Text("See Updated Plan")
+                Text("See updated plan")
             }
             .buttonStyle(.ottyPrimary)
         }

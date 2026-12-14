@@ -8,7 +8,7 @@ enum OttyTheme {
     static let primary = Color(red: 0.239, green: 0.420, blue: 0.369)        // deep pine/teal
     static let primaryDark = Color(red: 0.161, green: 0.310, blue: 0.271)    // darker teal (button bottom)
     static let textPrimary = Color(red: 0.098, green: 0.157, blue: 0.184)    // dark navy/charcoal
-    static let textSecondary = Color(red: 0.45, green: 0.52, blue: 0.49)     // muted sage-grey
+    static let textSecondary = Color(red: 0.29, green: 0.353, blue: 0.333)   // sage-grey, dark enough for small text (≈ #4A5A55)
     static let cardBackground = Color(red: 0.99, green: 0.98, blue: 0.965)   // warm off-white/cream
     static let warning = Color(red: 0.82, green: 0.35, blue: 0.32)           // soft coral-red
     static let trackBackground = Color(red: 0.88, green: 0.895, blue: 0.885) // toggle track grey
@@ -26,14 +26,13 @@ enum OttyTheme {
         endPoint: .bottom
     )
 
-    /// Warm terracotta — reserved for headline numbers (balances, totals) so key
-    /// figures stand out from the teal used for buttons/navigation, rather than
-    /// everything reading as one undifferentiated color.
-    static let numberAccent = Color(red: 0.757, green: 0.475, blue: 0.239)
+    /// Headline numbers (balances, totals). Money reads in ink; colour is kept
+    /// for meaning (green = fine, red = problem) and for buttons/navigation.
+    static let numberAccent = textPrimary
 
-    /// Warm gold — used for the trajectory chart's "healthy" line color, so the
-    /// app's flagship chart doesn't just look like more of the same teal.
-    static let chartHealthy = Color(red: 0.788, green: 0.639, blue: 0.204)
+    /// The trajectory chart's "healthy" line colour: the same green that means
+    /// "you're fine" everywhere else.
+    static let chartHealthy = primary
 
     static let buttonGradient = LinearGradient(
         colors: [primaryLight, primaryDark],
@@ -89,12 +88,10 @@ extension View {
         self.background(OttyBackgroundView())
     }
 
-    /// Small uppercase, letter-spaced label (e.g. "NEST EGG", "HOUSEHOLD").
+    /// Small sentence-case section label (e.g. "Nest egg", "Household").
     func ottyEyebrow() -> some View {
         self
-            .font(.system(size: 11, weight: .semibold))
-            .tracking(1.1)
-            .textCase(.uppercase)
+            .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(OttyTheme.textSecondary)
     }
 

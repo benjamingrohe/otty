@@ -158,7 +158,7 @@ struct ScenarioDetailView: View {
 
                 if !changesSummary.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("WHAT THIS SCENARIO CHANGES").ottyEyebrow()
+                        Text("What this scenario changes").ottyEyebrow()
                         ForEach(changesSummary, id: \.self) { line in
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "circle.fill")
@@ -183,7 +183,7 @@ struct ScenarioDetailView: View {
                     )
                 } label: {
                     HStack {
-                        Label("Year-by-Year Detail", systemImage: "chart.xyaxis.line")
+                        Label("Year-by-year detail", systemImage: "chart.xyaxis.line")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(OttyTheme.primary)
                         Spacer()
@@ -206,7 +206,7 @@ struct ScenarioDetailView: View {
                 Button(role: .destructive) {
                     showingDeleteConfirmation = true
                 } label: {
-                    Text("Delete Scenario")
+                    Text("Delete scenario")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.ottySecondary)
@@ -296,7 +296,7 @@ struct ScenarioDetailView: View {
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .annotation(position: .top, alignment: .leading, spacing: 4) {
                     Text("Starts")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(OttyTheme.numberAccent)
                 }
             if let endYear = scenario.endYear {
@@ -305,7 +305,7 @@ struct ScenarioDetailView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                     .annotation(position: .top, alignment: .leading, spacing: 4) {
                         Text("Ends")
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(OttyTheme.numberAccent)
                     }
             }
@@ -320,7 +320,7 @@ struct ScenarioDetailView: View {
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 3]))
                 .annotation(position: .top, alignment: .trailing, spacing: 4) {
                     Text("Goal")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(OttyTheme.primary)
                 }
 
@@ -351,6 +351,17 @@ struct ScenarioDetailView: View {
                 AxisValueLabel {
                     if let amount = value.as(Double.self) {
                         Text(amount, format: .currency(code: "USD").notation(.compactName))
+                    }
+                }
+            }
+        }
+        .chartXAxis {
+            // Years as plain numbers ("2030", not "2,030").
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let year = value.as(Int.self) {
+                        Text(String(year))
                     }
                 }
             }
@@ -399,8 +410,8 @@ struct ScenarioDetailView: View {
             let baseAdjusted = adjustedLiquidSeries(for: viewModel.result.yearByYear)[idx] ?? 0
             let scenarioAdjusted = adjustedLiquidSeries(for: scenarioResult.yearByYear)[idx] ?? 0
             VStack(spacing: 4) {
-                Text("\(currentYear + idx)")
-                    .font(.caption2)
+                Text("\(String(currentYear + idx))")
+                    .font(.caption)
                     .foregroundStyle(OttyTheme.textSecondary)
                 HStack(spacing: 10) {
                     VStack(spacing: 1) {
@@ -408,7 +419,7 @@ struct ScenarioDetailView: View {
                             .font(.system(size: 12, weight: .bold, design: .serif))
                             .foregroundStyle(.black)
                         Text(baseAdjusted, format: .currency(code: "USD").precision(.fractionLength(0)))
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(baseAdjusted < 0 ? OttyTheme.warning : OttyTheme.textSecondary)
                     }
                     Divider().frame(height: 24)
@@ -417,7 +428,7 @@ struct ScenarioDetailView: View {
                             .font(.system(size: 12, weight: .bold, design: .serif))
                             .foregroundStyle(OttyTheme.numberAccent)
                         Text(scenarioAdjusted, format: .currency(code: "USD").precision(.fractionLength(0)))
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(scenarioAdjusted < 0 ? OttyTheme.warning : OttyTheme.numberAccent)
                     }
                 }
@@ -435,11 +446,11 @@ struct ScenarioDetailView: View {
         HStack(spacing: 14) {
             HStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 1).fill(Color.black).frame(width: 12, height: 2.5)
-                Text("Your Plan").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                Text("Your plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
             }
             HStack(spacing: 4) {
                 RoundedRectangle(cornerRadius: 1).fill(OttyTheme.numberAccent).frame(width: 12, height: 2.5)
-                Text(scenario.name).font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                Text(scenario.name).font(.caption).foregroundStyle(OttyTheme.textSecondary)
             }
         }
     }
@@ -452,10 +463,10 @@ struct ScenarioDetailView: View {
         let baseAdjusted = adjustedFinalValue(for: viewModel.result.yearByYear)
         let scenarioAdjusted = adjustedFinalValue(for: scenarioResult.yearByYear)
         return VStack(alignment: .leading, spacing: 10) {
-            Text("ENDING BALANCE IN \(finalYear.formatted(.number.grouping(.never)))").ottyEyebrow()
+            Text("Ending balance in \(finalYear.formatted(.number.grouping(.never)))").ottyEyebrow()
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Your Plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Your plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                     Text(baseAdjusted, format: .currency(code: "USD").precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(baseAdjusted < 0 ? OttyTheme.warning : OttyTheme.textPrimary)

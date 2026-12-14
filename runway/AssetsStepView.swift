@@ -253,7 +253,7 @@ struct AddAssetSheet: View {
                     }
                 }
 
-                Section(category == .realEstate ? "Current Estimated Market Value" : "Current Balance") {
+                Section(category == .realEstate ? "Current estimated market value" : "Current balance") {
                     LiveCurrencyField(placeholder: "Balance", value: $balance)
                 }
 
@@ -278,7 +278,7 @@ struct AddAssetSheet: View {
                             .foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text(category == .realEstate ? "Expected Annual Appreciation Rate" : "Expected Annual Growth Rate")
+                    Text(category == .realEstate ? "Expected annual appreciation rate" : "Expected annual growth rate")
                 } footer: {
                     Text(category == .realEstate
                          ? "How much the property's value is expected to grow per year until it's sold."
@@ -300,7 +300,7 @@ struct AddAssetSheet: View {
 
                         if gainScenario == .custom {
                             HStack {
-                                Text("Custom Gain")
+                                Text("Custom gain")
                                 Spacer()
                                 ClearablePercentField(placeholder: "50", value: $gainFractionPercent, decimals: 0)
                                     .multilineTextAlignment(.trailing)
@@ -310,7 +310,7 @@ struct AddAssetSheet: View {
                             }
                         }
                     } header: {
-                        Text("Estimated Gain")
+                        Text("Estimated gain")
                     } footer: {
                         Text("Rough estimate of how much of this balance is investment gain vs. your original cost basis. Used to approximate capital gains tax when this account is drawn down. \"Realistic\" (50%) is a reasonable default if you're not sure.")
                     }
@@ -329,7 +329,7 @@ struct AddAssetSheet: View {
                     Section {
                         Stepper("Sell in \(plannedSaleYear)", value: $plannedSaleYear, in: saleYearRange)
                     } header: {
-                        Text("Planned Sale")
+                        Text("Planned sale")
                     } footer: {
                         Text("This property won't be counted as spendable money until this year — it'll keep appreciating in value, but the plan won't draw from it until it's sold. Mortgage payoff and net proceeds are calculated automatically in that year.")
                     }
@@ -338,7 +338,7 @@ struct AddAssetSheet: View {
             .scrollContentBackground(.hidden)
             .background(OttyBackgroundView())
             .tint(OttyTheme.primary)
-            .navigationTitle(isEditing ? "Edit Asset" : "Add Asset")
+            .navigationTitle(isEditing ? "Edit asset" : "Add asset")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
