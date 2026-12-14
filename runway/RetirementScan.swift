@@ -108,6 +108,12 @@ nonisolated extension ProjectionEngine {
         }
         let works = firstGapFromHere == nil && result.goalMet
 
+        // Cushion = (ending balance − goal) / final-year spending, in years. nil when the plan doesn't work.
+        let goalAmount: Double = profile.goal.goalType == .leaveInheritance ? profile.goal.inheritanceAmount : 0
+        let cushion: Double? = works && lastYear.totalSpending > 0
+            ? (result.endingBalance - goalAmount) / lastYear.totalSpending
+            : nil
+
         return RetirementAgeOutcome(
             age: age,
             works: works,
