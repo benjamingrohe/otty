@@ -6,14 +6,44 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		9CB1D798302482ED00D087D5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9C793CFE3010C730002D0439 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9C793D053010C730002D0439;
+			remoteInfo = runway;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		9C793D063010C730002D0439 /* runway.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = runway.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9CB1D794302482EC00D087D5 /* runwayTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = runwayTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9CB1D7A1302483C300D087D5 /* runway.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = runway.xctestplan; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		9CB1D7A730251EA500D087D5 /* Exceptions for "runway" folder in "runway" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 9C793D053010C730002D0439 /* runway */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		9C793D083010C730002D0439 /* runway */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				9CB1D7A730251EA500D087D5 /* Exceptions for "runway" folder in "runway" target */,
+			);
 			path = runway;
+			sourceTree = "<group>";
+		};
+		9CB1D795302482ED00D087D5 /* runwayTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = runwayTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -26,13 +56,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9CB1D791302482EC00D087D5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		9C793CFD3010C730002D0439 = {
 			isa = PBXGroup;
 			children = (
+				9CB1D7A1302483C300D087D5 /* runway.xctestplan */,
 				9C793D083010C730002D0439 /* runway */,
+				9CB1D795302482ED00D087D5 /* runwayTests */,
 				9C793D073010C730002D0439 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +80,7 @@
 			isa = PBXGroup;
 			children = (
 				9C793D063010C730002D0439 /* runway.app */,
+				9CB1D794302482EC00D087D5 /* runwayTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -70,6 +110,29 @@
 			productReference = 9C793D063010C730002D0439 /* runway.app */;
 			productType = "com.apple.product-type.application";
 		};
+		9CB1D793302482EC00D087D5 /* runwayTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9CB1D79A302482ED00D087D5 /* Build configuration list for PBXNativeTarget "runwayTests" */;
+			buildPhases = (
+				9CB1D790302482EC00D087D5 /* Sources */,
+				9CB1D791302482EC00D087D5 /* Frameworks */,
+				9CB1D792302482EC00D087D5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9CB1D799302482ED00D087D5 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				9CB1D795302482ED00D087D5 /* runwayTests */,
+			);
+			name = runwayTests;
+			packageProductDependencies = (
+			);
+			productName = runwayTests;
+			productReference = 9CB1D794302482EC00D087D5 /* runwayTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -78,10 +141,14 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2660;
-				LastUpgradeCheck = 2660;
+				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					9C793D053010C730002D0439 = {
 						CreatedOnToolsVersion = 26.6;
+					};
+					9CB1D793302482EC00D087D5 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 9C793D053010C730002D0439;
 					};
 				};
 			};
@@ -100,12 +167,20 @@
 			projectRoot = "";
 			targets = (
 				9C793D053010C730002D0439 /* runway */,
+				9CB1D793302482EC00D087D5 /* runwayTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		9C793D043010C730002D0439 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9CB1D792302482EC00D087D5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +197,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9CB1D790302482EC00D087D5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		9CB1D799302482ED00D087D5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9C793D053010C730002D0439 /* runway */;
+			targetProxy = 9CB1D798302482ED00D087D5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		9C793D0F3010C733002D0439 /* Debug */ = {
@@ -184,6 +274,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -241,6 +332,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -256,6 +348,9 @@
 				DEVELOPMENT_TEAM = ZK33984RM6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = runway/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Otty;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -266,15 +361,19 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = runway.runway;
+				PRODUCT_BUNDLE_IDENTIFIER = com.benjamingrohe.runway;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -288,6 +387,9 @@
 				DEVELOPMENT_TEAM = ZK33984RM6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = runway/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Otty;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -298,15 +400,61 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = runway.runway;
+				PRODUCT_BUNDLE_IDENTIFIER = com.benjamingrohe.runway;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		9CB1D79B302482ED00D087D5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = ZK33984RM6;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = bensanu.runwayTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/runway.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/runway";
+			};
+			name = Debug;
+		};
+		9CB1D79C302482ED00D087D5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = ZK33984RM6;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = bensanu.runwayTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/runway.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/runway";
 			};
 			name = Release;
 		};
@@ -327,6 +475,15 @@
 			buildConfigurations = (
 				9C793D123010C733002D0439 /* Debug */,
 				9C793D133010C733002D0439 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9CB1D79A302482ED00D087D5 /* Build configuration list for PBXNativeTarget "runwayTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9CB1D79B302482ED00D087D5 /* Debug */,
+				9CB1D79C302482ED00D087D5 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

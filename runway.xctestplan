@@ -1,0 +1,30 @@
+{
+  "configurations" : [
+    {
+      "id" : "3EEE137B-1F8A-4070-943D-39DB6992EC49",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "performanceAntipatternCheckerEnabled" : true,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:runway.xcodeproj",
+      "identifier" : "9C793D053010C730002D0439",
+      "name" : "runway"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:runway.xcodeproj",
+        "identifier" : "9CB1D793302482EC00D087D5",
+        "name" : "runwayTests"
+      }
+    }
+  ],
+  "version" : 1
+}

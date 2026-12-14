@@ -1,0 +1,410 @@
+import SwiftUI
+
+enum AssetSheetContext: Identifiable {
+    case add
+    case edit(Asset)
+
+    var id: String {
+        switch self {
+        case .add: return "add"
+        case .edit(let asset): return asset.id.uuidString
+        }
+    }
+}
+
+struct AssetsStepView: View {
+    @Bindable var viewModel: ProfileViewModel
+    @State private var sheetContext: AssetSheetContext? = nil
+
+    var body: some View {
+        List {
+            Button {
+                sheetContext = .add
+            } label: {
+                Label("Add asset", systemImage: "plus")
+                    .font(.system(size: 16, weight: .semibold))
+            }
+            .foregroundStyle(OttyTheme.primary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .foregroundStyle(OttyTheme.textSecondary.opacity(0.5))
+            )
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
+
+            if viewModel.profile.assets.isEmpty {
+                ContentUnavailableView {
+                    Label {
+                        Text("No assets yet")
+                    } icon: {
+                        OttyMascotEmptyStateImage(size: 60)
+                    }
+                } description: {
+                    Text("Add your savings, checking, retirement, and investment accounts.")
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            } else {
+                ForEach(viewModel.profile.assets) { asset in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(asset.name)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(OttyTheme.textPrimary)
+
+                        Text(detailText(for: asset))
+                            .font(.subheadline)
+                            .foregroundStyle(OttyTheme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .ottyCard()
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        sheetContext = .edit(asset)
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            deleteAsset(asset)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        .tint(OttyTheme.warning)
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(OttyBackgroundView())
+        .tint(OttyTheme.primary)
+        .sheet(item: $sheetContext) { context in
+            AddAssetSheet(viewModel: viewModel, context: context)
+        }
+    }
+
+    private func deleteAsset(_ asset: Asset) {
+        viewModel.profile.assets.removeAll { $0.id == asset.id }
+        viewModel.notifyDataChanged()
+        viewModel.save()
+    }
+
+    private func detailText(for asset: Asset) -> String {
+        var text: String
+
+        if asset.category == .realEstate {
+            let equity = max(asset.balance - asset.mortgageBalance, 0)
+            let equityText = equity.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let valueText = asset.balance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            text = "Equity: \(equityText) (of \(valueText) value)"
+            if let saleYear = asset.plannedSaleYear {
+                text += " · sells in \(saleYear)"
+            }
+        } else {
+            let balanceText = asset.balance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            text = "\(asset.category.rawValue) · \(balanceText) · \(String(format: "%.1f", asset.annualGrowthRate * 100))%"
+        }
+
+        if viewModel.profile.household.type == .couple {
+            text += " · \(viewModel.profile.ownerName(for: asset.ownerID))"
+        }
+        return text
+    }
+}
+
+enum GainScenario: String, CaseIterable, Identifiable {
+    case conservative = "Conservative"
+    case realistic = "Realistic"
+    case aggressive = "Aggressive"
+    case custom = "Custom"
+
+    var id: String { rawValue }
+
+    var percent: Double? {
+        switch self {
+        case .conservative: return 25
+        case .realistic: return 50
+        case .aggressive: return 75
+        case .custom: return nil
+        }
+    }
+
+    var label: String {
+        guard let percent else { return rawValue }
+        return "\(rawValue) (\(Int(percent))%)"
+    }
+
+    static func matching(percent: Double) -> GainScenario {
+        for scenario in [conservative, realistic, aggressive] {
+            if let p = scenario.percent, abs(p - percent) < 0.5 {
+                return scenario
+            }
+        }
+        return .custom
+    }
+}
+
+/// Same pattern as GainScenario above, but the preset percent depends on the
+/// asset category (e.g. Conservative means something different for a 401(k)
+/// than for a checking account), so it reads from AssetCategory's own
+/// preset properties rather than a single fixed value per case.
+enum GrowthRateScenario: String, CaseIterable, Identifiable {
+    case conservative = "Conservative"
+    case realistic = "Realistic"
+    case aggressive = "Aggressive"
+    case custom = "Custom"
+
+    var id: String { rawValue }
+
+    /// Returns nil for .custom — there's no preset value to snap to.
+    func percent(for category: AssetCategory) -> Double? {
+        switch self {
+        case .conservative: return category.conservativeGrowthRate * 100
+        case .realistic: return category.defaultGrowthRate * 100
+        case .aggressive: return category.aggressiveGrowthRate * 100
+        case .custom: return nil
+        }
+    }
+
+    func label(for category: AssetCategory) -> String {
+        guard let percent = percent(for: category) else { return rawValue }
+        let formatted = percent.formatted(.number.precision(.fractionLength(0...1)))
+        return "\(rawValue) (\(formatted)%)"
+    }
+
+    /// Finds which preset (if any) matches a given percent for this
+    /// category — falls back to .custom if it doesn't match any of them,
+    /// so editing the number directly correctly deselects the presets.
+    static func matching(percent: Double, for category: AssetCategory) -> GrowthRateScenario {
+        for scenario in [conservative, realistic, aggressive] {
+            if let p = scenario.percent(for: category), abs(p - percent) < 0.05 {
+                return scenario
+            }
+        }
+        return .custom
+    }
+}
+
+struct AddAssetSheet: View {
+    @Bindable var viewModel: ProfileViewModel
+    var context: AssetSheetContext
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var name: String = ""
+    @State private var category: AssetCategory = .savings
+    @State private var balance: Double = 0
+    @State private var growthRatePercent: Double = 2.0
+    @State private var growthRateScenario: GrowthRateScenario = .realistic
+    @State private var gainFractionPercent: Double = 50.0
+    @State private var gainScenario: GainScenario = .realistic
+    @State private var ownerID: UUID? = nil
+
+    // Real estate specific state
+    @State private var mortgageBalance: Double = 0
+    @State private var mortgageYearsRemaining: Int = 15
+    @State private var plannedSaleYear: Int = Calendar.current.component(.year, from: Date()) + 10
+
+    private var isEditing: Bool {
+        if case .edit = context { return true }
+        return false
+    }
+
+    private var saleYearRange: ClosedRange<Int> {
+        let currentYear = Calendar.current.component(.year, from: Date())
+        let upper = currentYear + viewModel.profile.household.totalPlanYears
+        return currentYear...max(upper, currentYear)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Name") {
+                    TextField("e.g. Chase Savings", text: $name)
+                        .foregroundStyle(OttyTheme.textPrimary)
+                }
+
+                Section("Category") {
+                    Picker("Category", selection: $category) {
+                        ForEach(AssetCategory.allCases) { cat in
+                            Text(cat.rawValue).tag(cat)
+                        }
+                    }
+                    .onChange(of: category) { _, newValue in
+                        if !isEditing {
+                            growthRatePercent = newValue.defaultGrowthRate * 100
+                            growthRateScenario = .realistic
+                        }
+                    }
+                }
+
+                if viewModel.profile.household.type == .couple {
+                    Section("Owner") {
+                        Picker("Owner", selection: $ownerID) {
+                            Text("Joint").tag(UUID?.none)
+                            ForEach(viewModel.profile.household.people) { person in
+                                Text(person.name).tag(UUID?.some(person.id))
+                            }
+                        }
+                    }
+                }
+
+                Section(category == .realEstate ? "Current Estimated Market Value" : "Current Balance") {
+                    LiveCurrencyField(placeholder: "Balance", value: $balance)
+                }
+
+                Section {
+                    Picker("Assumption", selection: $growthRateScenario) {
+                        ForEach(GrowthRateScenario.allCases) { scenario in
+                            Text(scenario.label(for: category)).tag(scenario)
+                        }
+                    }
+                    .onChange(of: growthRateScenario) { _, newScenario in
+                        if let percent = newScenario.percent(for: category) {
+                            growthRatePercent = percent
+                        }
+                    }
+
+                    HStack {
+                        ClearablePercentField(placeholder: "7.0", value: $growthRatePercent)
+                            .onChange(of: growthRatePercent) { _, newValue in
+                                growthRateScenario = GrowthRateScenario.matching(percent: newValue, for: category)
+                            }
+                        Text("%")
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text(category == .realEstate ? "Expected Annual Appreciation Rate" : "Expected Annual Growth Rate")
+                } footer: {
+                    Text(category == .realEstate
+                         ? "How much the property's value is expected to grow per year until it's sold."
+                         : "How much this account is expected to grow per year, on average.")
+                }
+
+                if category == .stocks {
+                    Section {
+                        Picker("Gain Estimate", selection: $gainScenario) {
+                            ForEach(GainScenario.allCases) { scenario in
+                                Text(scenario.label).tag(scenario)
+                            }
+                        }
+                        .onChange(of: gainScenario) { _, newScenario in
+                            if let percent = newScenario.percent {
+                                gainFractionPercent = percent
+                            }
+                        }
+
+                        if gainScenario == .custom {
+                            HStack {
+                                Text("Custom Gain")
+                                Spacer()
+                                ClearablePercentField(placeholder: "50", value: $gainFractionPercent, decimals: 0)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 60)
+                                Text("%")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    } header: {
+                        Text("Estimated Gain")
+                    } footer: {
+                        Text("Rough estimate of how much of this balance is investment gain vs. your original cost basis. Used to approximate capital gains tax when this account is drawn down. \"Realistic\" (50%) is a reasonable default if you're not sure.")
+                    }
+                }
+
+                if category == .realEstate {
+                    Section {
+                        LiveCurrencyField(placeholder: "Mortgage Balance", value: $mortgageBalance)
+                        Stepper("Years Left on Mortgage: \(mortgageYearsRemaining)", value: $mortgageYearsRemaining, in: 0...40)
+                    } header: {
+                        Text("Mortgage")
+                    } footer: {
+                        Text("Used to estimate how much equity you'd have if you sold (a straight-line payoff estimate, not your actual amortization schedule). This is also used to show your current equity, not just the raw property value.")
+                    }
+
+                    Section {
+                        Stepper("Sell in \(plannedSaleYear)", value: $plannedSaleYear, in: saleYearRange)
+                    } header: {
+                        Text("Planned Sale")
+                    } footer: {
+                        Text("This property won't be counted as spendable money until this year — it'll keep appreciating in value, but the plan won't draw from it until it's sold. Mortgage payoff and net proceeds are calculated automatically in that year.")
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(OttyBackgroundView())
+            .tint(OttyTheme.primary)
+            .navigationTitle(isEditing ? "Edit Asset" : "Add Asset")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                }
+            }
+            .onAppear { populateIfEditing() }
+        }
+    }
+
+    private func populateIfEditing() {
+        if case .edit(let asset) = context {
+            name = asset.name
+            category = asset.category
+            balance = asset.balance
+            growthRatePercent = asset.annualGrowthRate * 100
+            growthRateScenario = GrowthRateScenario.matching(percent: asset.annualGrowthRate * 100, for: asset.category)
+            gainFractionPercent = asset.gainFraction * 100
+            gainScenario = GainScenario.matching(percent: asset.gainFraction * 100)
+            ownerID = asset.ownerID
+            mortgageBalance = asset.mortgageBalance
+            mortgageYearsRemaining = asset.mortgageYearsRemaining
+            plannedSaleYear = asset.plannedSaleYear ?? saleYearRange.lowerBound
+        } else {
+            growthRatePercent = category.defaultGrowthRate * 100
+            growthRateScenario = .realistic
+            ownerID = viewModel.profile.household.people.first?.id
+            plannedSaleYear = saleYearRange.lowerBound
+        }
+    }
+
+    private func save() {
+        let assetID: UUID = {
+            if case .edit(let existing) = context { return existing.id }
+            return UUID()
+        }()
+
+        // Clamp to sane bounds — negative balances, mortgages, or a gain fraction
+        // outside 0-100% would produce nonsensical downstream math (e.g. a negative
+        // "tax", or a mortgage payoff larger than the property is worth).
+        let clampedBalance = max(balance, 0)
+        let clampedGainFraction = min(max(gainFractionPercent, 0), 100) / 100
+        let clampedMortgageBalance = max(mortgageBalance, 0)
+
+        let asset = Asset(
+            id: assetID,
+            name: name.isEmpty ? category.rawValue : name,
+            category: category,
+            balance: clampedBalance,
+            annualGrowthRate: growthRatePercent / 100,
+            ownerID: viewModel.profile.household.type == .couple ? ownerID : viewModel.profile.household.people.first?.id,
+            gainFraction: clampedGainFraction,
+            mortgageBalance: category == .realEstate ? clampedMortgageBalance : 0,
+            mortgageYearsRemaining: category == .realEstate ? mortgageYearsRemaining : 0,
+            plannedSaleYear: category == .realEstate ? plannedSaleYear : nil
+        )
+
+        if case .edit = context, let index = viewModel.profile.assets.firstIndex(where: { $0.id == asset.id }) {
+            viewModel.profile.assets[index] = asset
+        } else {
+            viewModel.profile.assets.append(asset)
+        }
+        viewModel.notifyDataChanged()
+        viewModel.save()
+        dismiss()
+    }
+}
