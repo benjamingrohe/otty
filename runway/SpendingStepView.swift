@@ -28,7 +28,7 @@ struct SpendingStepView: View {
         List {
             // Variable spending — the one input every user has, shown first
             VStack(alignment: .leading, spacing: 8) {
-                Text("MONTHLY VARIABLE SPENDING").ottyEyebrow()
+                Text("Monthly variable spending").ottyEyebrow()
                 LiveCurrencyField(placeholder: "0", value: variableSpendingBinding)
                     .font(.system(size: 28, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.textPrimary)
@@ -101,7 +101,7 @@ struct SpendingStepView: View {
             // Total summary — now in a matching card, so it visually pairs
             // with Variable Spending above instead of floating separately.
             VStack(alignment: .leading, spacing: 8) {
-                Text("TOTAL SPENDING").ottyEyebrow()
+                Text("Total spending").ottyEyebrow()
                 HStack(alignment: .firstTextBaseline, spacing: 24) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(viewModel.profile.spending.currentAnnualSpending / 12, format: .currency(code: "USD").precision(.fractionLength(0)))
@@ -186,7 +186,7 @@ struct AddFixedExpenseSheet: View {
                         .foregroundStyle(OttyTheme.textPrimary)
                 }
 
-                Section("Monthly Amount") {
+                Section("Monthly amount") {
                     LiveCurrencyField(placeholder: "Amount", value: $amount)
                 }
 
@@ -208,7 +208,7 @@ struct AddFixedExpenseSheet: View {
             .scrollContentBackground(.hidden)
             .background(OttyBackgroundView())
             .tint(OttyTheme.primary)
-            .navigationTitle(isEditing ? "Edit Expense" : "Add Expense")
+            .navigationTitle(isEditing ? "Edit expense" : "Add expense")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

@@ -32,7 +32,7 @@ struct GoalStepView: View {
 
     private var goalCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("WHAT SHOULD THE MONEY DO?").ottyEyebrow()
+            Text("What should the money do?").ottyEyebrow()
             OttySegmentedToggle(
                 selection: $viewModel.profile.goal.goalType,
                 options: GoalType.allCases.map { ($0, $0.rawValue) }
@@ -40,7 +40,7 @@ struct GoalStepView: View {
 
             if viewModel.profile.goal.goalType == .leaveInheritance {
                 Divider()
-                Text("AMOUNT TO LEAVE").ottyEyebrow()
+                Text("Amount to leave").ottyEyebrow()
                 LiveCurrencyField(placeholder: "0", value: inheritanceBinding)
                     .font(.system(size: 28, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.textPrimary)

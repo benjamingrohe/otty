@@ -218,7 +218,7 @@ struct TrajectoryChartView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 3]))
                     .annotation(position: .top, alignment: .trailing, spacing: 4) {
                         Text("Goal")
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(OttyTheme.primary)
                     }
             }
@@ -244,7 +244,7 @@ struct TrajectoryChartView: View {
                 AxisValueLabel {
                     if let balance = value.as(Double.self) {
                         Text(balance, format: .currency(code: "USD").notation(.compactName))
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
                 }
@@ -256,7 +256,7 @@ struct TrajectoryChartView: View {
                 AxisValueLabel {
                     if let year = value.as(Int.self) {
                         Text(String(year))
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
                 }
@@ -333,8 +333,8 @@ struct TrajectoryChartView: View {
     private func tooltip(for year: YearProjection) -> some View {
         let adjustedLiquid = adjustedLiquidSeries[year.yearIndex] ?? 0
         return VStack(spacing: 2) {
-            Text("\(currentYear + year.yearIndex)")
-                .font(.caption2)
+            Text("\(String(currentYear + year.yearIndex))")
+                .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
             Text(year.endingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
                 .font(.system(size: 13, weight: .bold, design: .serif))
@@ -344,7 +344,7 @@ struct TrajectoryChartView: View {
                     .fill(adjustedLiquid < 0 ? OttyTheme.warning : OttyTheme.textSecondary)
                     .frame(width: 5, height: 5)
                 Text(adjustedLiquid, format: .currency(code: "USD").precision(.fractionLength(0)))
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(adjustedLiquid < 0 ? OttyTheme.warning : OttyTheme.textSecondary)
             }
         }
@@ -363,14 +363,14 @@ struct TrajectoryChartView: View {
                     .fill(lineColor)
                     .frame(width: 12, height: 2.5)
                 Text("Total balance")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(OttyTheme.textSecondary)
             }
             HStack(spacing: 4) {
                 DashedLineSwatch(color: OttyTheme.textSecondary)
                     .frame(width: 12, height: 2.5)
                 Text("Liquid assets + income")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(OttyTheme.textSecondary)
             }
         }
@@ -404,7 +404,7 @@ struct TrajectoryCard: View {
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("PROJECTED BALANCE").ottyEyebrow()
+                    Text("Projected balance").ottyEyebrow()
                     Spacer()
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.caption)
@@ -544,7 +544,7 @@ struct AssetStackedChartView: View {
                 AxisValueLabel {
                     if let balance = value.as(Double.self) {
                         Text(balance, format: .currency(code: "USD").notation(.compactName))
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
                 }
@@ -556,7 +556,7 @@ struct AssetStackedChartView: View {
                 AxisValueLabel {
                     if let year = value.as(Int.self) {
                         Text(String(year))
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
                 }
@@ -605,7 +605,7 @@ struct CategoryLegend: View {
                     .fill(totalColor)
                     .frame(width: 12, height: 3)
                 Text("Total")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(OttyTheme.textSecondary)
             }
             FlowLayoutHStack(categories: categories)
@@ -624,7 +624,7 @@ private struct FlowLayoutHStack: View {
                         .fill(category.trajectoryColor)
                         .frame(width: 8, height: 8)
                     Text(category.rawValue)
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                 }
             }
@@ -641,7 +641,7 @@ struct AssetYearBreakdownTable: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(currentYear + year.yearIndex) BREAKDOWN").ottyEyebrow()
+            Text("\(String(currentYear + year.yearIndex)) breakdown").ottyEyebrow()
 
             ForEach(year.assetSnapshots) { snapshot in
                 HStack {
@@ -654,7 +654,7 @@ struct AssetYearBreakdownTable: View {
                             .foregroundStyle(OttyTheme.textPrimary)
                         if !snapshot.isAvailable {
                             Text("Locked · \(snapshot.yearsLockedRemaining) yr remaining")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(OttyTheme.warning)
                         }
                     }
@@ -665,7 +665,7 @@ struct AssetYearBreakdownTable: View {
                             .foregroundStyle(OttyTheme.textPrimary)
                         if snapshot.growth != 0 {
                             Text("\(snapshot.growth >= 0 ? "+" : "")\(snapshot.growth, format: .currency(code: "USD").precision(.fractionLength(0))) growth")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(snapshot.growth >= 0 ? OttyTheme.primary : OttyTheme.textSecondary)
                         }
                     }
@@ -743,7 +743,7 @@ struct TrajectoryDetailView: View {
                 )
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("DETAIL BALANCE").ottyEyebrow()
+                    Text("Detail balance").ottyEyebrow()
                     CategoryLegend(categories: categoriesPresent, totalColor: totalLineColor)
                     AssetStackedChartView(
                         yearByYear: result.yearByYear,
@@ -770,7 +770,7 @@ struct TrajectoryDetailView: View {
                     DebugProjectionView(viewModel: viewModel)
                 } label: {
                     HStack {
-                        Label("Full Year-by-Year Detail", systemImage: "chart.xyaxis.line")
+                        Label("Full year-by-year detail", systemImage: "chart.xyaxis.line")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(OttyTheme.primary)
                         Spacer()
@@ -796,7 +796,7 @@ struct TrajectoryDetailView: View {
                     AffordabilityCheckView(viewModel: viewModel)
                 } label: {
                     PremiumLaunchLabel(
-                        title: "Can I Afford This?",
+                        title: "Can I afford this?",
                         subtitle: "Check before you decide",
                         systemImage: "questionmark.circle"
                     )
@@ -830,7 +830,7 @@ struct TrajectoryDetailView: View {
     @ViewBuilder
     private var lifeScenariosSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("LIFE SCENARIOS").ottyEyebrow()
+            Text("Life scenarios").ottyEyebrow()
                 .padding(.horizontal, 4)
 
             Text("Explore a life change — like moving somewhere new, or a career break — and see exactly how it affects your plan.")
@@ -844,7 +844,7 @@ struct TrajectoryDetailView: View {
                     scenarioWizardContext = .add
                 } label: {
                     PremiumLaunchLabel(
-                        title: "Create a Scenario",
+                        title: "Create a scenario",
                         subtitle: "Set it up in a few steps",
                         systemImage: "sparkles"
                     )
@@ -860,7 +860,7 @@ struct TrajectoryDetailView: View {
                                     .font(.subheadline.bold())
                                     .foregroundStyle(OttyTheme.textPrimary)
                                 Text(scenarioTimingLabel(scenario))
-                                    .font(.caption2)
+                                    .font(.caption)
                                     .foregroundStyle(OttyTheme.textSecondary)
                             }
                             Spacer()
@@ -879,7 +879,7 @@ struct TrajectoryDetailView: View {
                     scenarioWizardContext = .add
                 } label: {
                     PremiumLaunchLabel(
-                        title: "New Scenario",
+                        title: "New scenario",
                         subtitle: "Set it up in a few steps",
                         systemImage: "sparkles"
                     )
@@ -1025,7 +1025,7 @@ struct AssetRunwayCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("KEY DATES").ottyEyebrow()
+            Text("Key dates").ottyEyebrow()
             ForEach(personMilestones) { milestone in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(milestone.name)
@@ -1046,7 +1046,7 @@ struct AssetRunwayCard: View {
             Divider()
                 .padding(.vertical, 4)
 
-            Text("ASSET RUNWAY").ottyEyebrow()
+            Text("Asset runway").ottyEyebrow()
             Text("When each asset is projected to run out — savings and checking count as \"out\" once they hit their safety floor, not $0.")
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)

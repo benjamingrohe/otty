@@ -259,6 +259,14 @@ nonisolated enum PlanTipsEngine {
 
     // MARK: - Shared measurement helpers
 
+    /// Extra yearly income above this isn't a realistic "part-time work or
+    /// consulting" suggestion, so that tip is hidden.
+    static let realisticExtraIncomeCap: Double = 60_000
+
+    /// A spending cut must leave at least this share of today's flexible
+    /// spending to count as a realistic suggestion.
+    static let minimumSpendingShareAfterCut: Double = 0.4
+
     private static func totalUnmetShortfall(_ result: ProjectionResult) -> Double {
         result.yearByYear.reduce(0.0) { $0 + $1.unmetShortfall }
     }
@@ -537,8 +545,9 @@ nonisolated enum PlanTipsEngine {
         var message = "By \(runOutCalendarYear), your available assets run out. From then on, covering your planned spending would take about \(formattedGap)/year in additional income."
 
         let adjustment = ProjectionEngine.solveMonthlySpendingAdjustment(for: profile)
-        if adjustment < -1 {
-            let newMonthly = max(profile.spending.variableMonthlySpending + adjustment, 0)
+        let newMonthly = max(profile.spending.variableMonthlySpending + adjustment, 0)
+        // Only mention a spending cut when it leaves a livable amount.
+        if adjustment < -1, newMonthly >= profile.spending.variableMonthlySpending * minimumSpendingShareAfterCut {
             let formattedCut = abs(adjustment).formatted(.currency(code: "USD").precision(.fractionLength(0)))
             let formattedNewMonthly = newMonthly.formatted(.currency(code: "USD").precision(.fractionLength(0)))
             let formattedNewAnnual = (newMonthly * 12).formatted(.currency(code: "USD").precision(.fractionLength(0)))
@@ -666,6 +675,24 @@ nonisolated enum PlanTipsEngine {
             // would show all zeros and just be noise — skip it.
             guard totalWithdrawn > 1 else { continue }
 
+            // A card whose numbers don't move ("$20,000 → $20,000") is noise:
+            // only show it when the withdrawal actually changes the outcome —
+            // less unpaid shortfall, a later run-out, or a better status.
+            let shortfallImprovement = totalUnmetShortfall(result) - totalUnmetShortfall(testResult)
+            let runOutBefore = result.yearsUntilMoneyRunsOut ?? Int.max
+            let runOutAfter = testResult.yearsUntilMoneyRunsOut ?? Int.max
+            let endingImprovement = testResult.endingBalance - result.endingBalance
+            let changesOutcome = shortfallImprovement > 1 || runOutAfter > runOutBefore
+                || testResult.status != result.status || endingImprovement > 1
+            guard changesOutcome else { continue }
+
+            // Two people can each have an account called "401k": add the
+            // owner's name so the cards (and messages) can be told apart.
+            let sameNameCount = profile.assets.filter { $0.category == .retirement401k && $0.name == asset.name }.count
+            let assetLabel = sameNameCount > 1 && asset.ownerID != nil
+                ? "\(asset.name) (\(profile.ownerName(for: asset.ownerID)))"
+                : asset.name
+
             let assetBalanceWithout = result.yearByYear.last?.assetSnapshots.first(where: { $0.assetID == asset.id })?.endingBalance ?? 0
             let assetBalanceWith = testResult.yearByYear.last?.assetSnapshots.first(where: { $0.assetID == asset.id })?.endingBalance ?? 0
             let overallReduction = max(result.endingBalance - testResult.endingBalance, 0)
@@ -676,7 +703,12 @@ nonisolated enum PlanTipsEngine {
             let formattedOriginalBalance = result.endingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
             let formattedNewBalance = testResult.endingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
 
-            var message = "Pulling \(formattedWithdrawn) from \(asset.name) early to help cover expenses would cost about \(formattedPenalty) in penalty and taxes (~10% penalty plus ordinary income tax). By \(planEndYear), your projected balance would go from \(formattedOriginalBalance) to \(formattedNewBalance)."
+            var message = "Pulling \(formattedWithdrawn) from \(assetLabel) early to help cover expenses would cost about \(formattedPenalty) in penalty and taxes (~10% penalty plus ordinary income tax)."
+            if abs(endingImprovement) >= 1 {
+                message += " By \(planEndYear), your projected balance would go from \(formattedOriginalBalance) to \(formattedNewBalance)."
+            } else if shortfallImprovement > 1 {
+                message += " It would cover about \(shortfallImprovement.formatted(.currency(code: "USD").precision(.fractionLength(0)))) of the shortfall."
+            }
             if testResult.status != result.status {
                 message += " That's also enough to change your plan's overall status from \(statusLabel(result.status)) to \(statusLabel(testResult.status))."
             }
@@ -684,7 +716,7 @@ nonisolated enum PlanTipsEngine {
 
             tips.append(PlanTip(
                 icon: "banknote",
-                title: "401(k) early withdrawal — the trade-off",
+                title: "Early withdrawal from \(assetLabel)",
                 message: message,
                 impactComparison: PlanTipImpactComparison(baseYearByYear: result.yearByYear, testYearByYear: testResult.yearByYear, currentYear: currentYear),
                 withdrawalTradeOff: PlanTipWithdrawalTradeOff(
@@ -932,6 +964,10 @@ nonisolated enum PlanTipsEngine {
 
         let neededAnnualIncome = ProjectionEngine.solveAdditionalIncomeForGap(for: profile, startYearIndex: firstShortfall, throughYearIndex: resolveIndex)
         guard neededAnnualIncome > 1 else { return nil }
+        // Above roughly what part-time work or consulting can bring in, this
+        // stops being a realistic lever ("$133k/yr extra") — leave it out
+        // rather than suggest something nobody can act on.
+        guard neededAnnualIncome <= realisticExtraIncomeCap else { return nil }
 
         let formattedIncome = neededAnnualIncome.formatted(.currency(code: "USD").precision(.fractionLength(0)))
         let shortfallCalendarYear = currentYear + firstShortfall
@@ -999,6 +1035,11 @@ nonisolated enum PlanTipsEngine {
         // solve it. Rephrase around that fact instead of presenting it as
         // an actionable suggestion, and don't offer a scenario for it.
         let cutsToZero = newMonthlySpending < 1
+
+        // A cut that leaves almost nothing to live on isn't a real option.
+        // Don't show "cut spending to $0/mo"; other levers carry the advice.
+        let keepsRealisticSpending = newMonthlySpending >= profile.spending.variableMonthlySpending * minimumSpendingShareAfterCut
+        guard !cutsToZero, keepsRealisticSpending else { return nil }
 
         let message: String
         if cutsToZero {

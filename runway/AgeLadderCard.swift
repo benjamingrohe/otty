@@ -7,7 +7,7 @@ struct AgeLadderCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("HOW YOUR PLAN LOOKS AT DIFFERENT AGES").ottyEyebrow()
+            Text("How your plan looks at different ages").ottyEyebrow()
 
             ForEach(ladder.rungs) { rung in
                 Button { onPick(rung.age) } label: {
@@ -23,9 +23,8 @@ struct AgeLadderCard: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(OttyTheme.textPrimary)
                                 if rung.isEarliest {
-                                    Text("EARLIEST")
+                                    Text("Earliest")
                                         .font(.system(size: 9, weight: .bold))
-                                        .tracking(0.4)
                                         .foregroundStyle(OttyTheme.primary)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
@@ -38,7 +37,7 @@ struct AgeLadderCard: View {
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(OttyTheme.textSecondary.opacity(0.5))
                     }
                     .padding(.vertical, 6)
@@ -49,8 +48,12 @@ struct AgeLadderCard: View {
                 if rung.id != ladder.rungs.last?.id { Divider() }
             }
 
-            if let gap = ladder.earlierGapAge {
-                Text("Separate from when you stop: your plan has a gap around age \(gap) either way. See Address the Gap.")
+            // Skip the note when the "gap" is simply the point where every age
+            // runs out: the rows already say that, and "separate from when
+            // you stop" would be wrong.
+            if let gap = ladder.earlierGapAge,
+               !ladder.rungs.allSatisfy({ $0.verdict == .fails && ($0.runOutAge ?? Int.max) <= gap }) {
+                Text("Separate from when you stop: your plan has a gap around age \(gap) either way. See \"What you can do\" in Insights.")
                     .font(.system(size: 12))
                     .foregroundStyle(OttyTheme.warning)
                     .fixedSize(horizontal: false, vertical: true)
@@ -83,6 +86,7 @@ struct AgeLadderCard: View {
     private func detail(_ rung: RetirementLadder.Rung) -> String {
         switch rung.verdict {
         case .works:
+            if (rung.cushionYears ?? 0) > plentyOfSpareYears { return "Works — plenty to spare" }
             return "Works — about \(spareText(rung.cushionYears)) to spare"
         case .thin:
             return "Works, but only just — about \(spareText(rung.cushionYears)) to spare"
@@ -103,6 +107,10 @@ struct AgeLadderCard: View {
         return months < 1 ? "no spending" : "\(months) month\(months == 1 ? "" : "s") of spending"
     }
 }
+
+/// Above this many years of spending to spare, an exact count ("42.5 years")
+/// reads as false precision; say "plenty to spare" instead.
+let plentyOfSpareYears: Double = 10
 
 /// "As soon as I can": one line under the status card saying how comfortable the earliest age is.
 struct EarliestMarginNote: View {
@@ -126,6 +134,9 @@ struct EarliestMarginNote: View {
         let years = rung.cushionYears ?? 0
         if rung.verdict == .thin {
             return "At the earliest age there's little room for error — less than a year of spending to spare. A few more working years would add a cushion."
+        }
+        if years > plentyOfSpareYears {
+            return "At the earliest age you'd still have plenty to spare — more than \(Int(plentyOfSpareYears)) years of spending."
         }
         let rounded = (years * 2).rounded() / 2
         return "At the earliest age you'd still have about \(rounded == rounded.rounded() ? String(Int(rounded)) : String(format: "%.1f", rounded)) years of spending to spare."

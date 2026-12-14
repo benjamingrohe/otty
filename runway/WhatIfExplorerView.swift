@@ -53,14 +53,14 @@ struct WhatIfExplorerView: View {
                 outcomeSummary
 
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("VARIABLE SPENDING").ottyEyebrow()
+                    Text("Variable spending").ottyEyebrow()
                     spendingControl
                 }
                 .ottyCard()
 
                 if !socialSecuritySources.isEmpty {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("SOCIAL SECURITY").ottyEyebrow()
+                        Text("Social Security").ottyEyebrow()
                         ForEach(socialSecuritySources) { source in
                             ssClaimingAgeControl(for: source)
                         }
@@ -70,7 +70,7 @@ struct WhatIfExplorerView: View {
 
                 if !realEstateAssets.isEmpty {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("REAL ESTATE SALE TIMING").ottyEyebrow()
+                        Text("Real estate sale timing").ottyEyebrow()
                         ForEach(realEstateAssets) { asset in
                             realEstateSlider(for: asset)
                         }
@@ -87,7 +87,7 @@ struct WhatIfExplorerView: View {
                         }
                         recompute()
                     } label: {
-                        Text("Reset to My Plan")
+                        Text("Reset to my plan")
                     }
                     .buttonStyle(.ottySecondary)
                     .frame(maxWidth: .infinity)
@@ -96,7 +96,7 @@ struct WhatIfExplorerView: View {
             .padding()
         }
         .ottyBackground()
-        .navigationTitle("What If...")
+        .navigationTitle("What if...")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -286,6 +286,17 @@ struct WhatIfExplorerView: View {
                 }
             }
         }
+        .chartXAxis {
+            // Years as plain numbers ("2030", not "2,030").
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let year = value.as(Int.self) {
+                        Text(String(year))
+                    }
+                }
+            }
+        }
         .animation(.easeInOut(duration: 0.3), value: whatIfResult.endingBalance)
     }
 
@@ -294,21 +305,21 @@ struct WhatIfExplorerView: View {
             HStack(spacing: 14) {
                 HStack(spacing: 4) {
                     RoundedRectangle(cornerRadius: 1).fill(Color.black).frame(width: 12, height: 2.5)
-                    Text("Current Plan").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Current plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 HStack(spacing: 4) {
                     RoundedRectangle(cornerRadius: 1).fill(OttyTheme.numberAccent).frame(width: 12, height: 2.5)
-                    Text("What If").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("What if").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
             }
             HStack(spacing: 14) {
                 HStack(spacing: 4) {
                     DashedSwatch(color: .black)
-                    Text("Current Liquid + Income").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Current liquid + income").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 HStack(spacing: 4) {
                     DashedSwatch(color: OttyTheme.numberAccent)
-                    Text("What If Liquid + Income").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("What if liquid + income").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
             }
         }
@@ -326,10 +337,10 @@ struct WhatIfExplorerView: View {
 
     private var outcomeSummary: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("ENDING BALANCE IN \(finalYear.formatted(.number.grouping(.never)))").ottyEyebrow()
+            Text("Ending balance in \(finalYear.formatted(.number.grouping(.never)))").ottyEyebrow()
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Current Plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Current plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                     Text(viewModel.result.endingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.textPrimary)
@@ -339,7 +350,7 @@ struct WhatIfExplorerView: View {
                     .foregroundStyle(OttyTheme.textSecondary.opacity(0.5))
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("What If").font(.caption).foregroundStyle(OttyTheme.textSecondary)
+                    Text("What if").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                     Text(whatIfResult.endingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.numberAccent)
@@ -415,7 +426,7 @@ struct WhatIfExplorerView: View {
             )
             .tint(OttyTheme.primary)
             Text("Your current baseline is \(viewModel.profile.spending.variableMonthlySpending, format: .currency(code: "USD").precision(.fractionLength(0)))/mo.")
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
         }
     }

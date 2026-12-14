@@ -34,11 +34,11 @@ struct EndOfPlanBalanceFooter: View {
                 // life events included. Naming it is what keeps the two
                 // from looking like a contradiction.
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("BALANCE AT END OF YOUR ACTUAL PLAN")
-                        .font(.system(size: 11, weight: .semibold))
+                    Text("Balance at end of your actual plan")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(OttyTheme.textSecondary)
                     Text("\(String(startYear + lastYear.yearIndex)) · real income timeline + life events")
-                        .font(.system(size: 10))
+                        .font(.system(size: 12))
                         .foregroundStyle(OttyTheme.textSecondary.opacity(0.8))
                 }
                 Spacer(minLength: 0)
@@ -683,7 +683,7 @@ struct LifeEventsTimelineView: View {
                             ForEach(0..<yearsShown, id: \.self) { rowIndex in
                                 VStack(alignment: .trailing, spacing: 1) {
                                     Text(String(startYear + rowIndex))
-                                        .font(.system(size: 10))
+                                        .font(.system(size: 12))
                                         .foregroundStyle(OttyTheme.textSecondary)
                                     if let milestone = milestoneByYearIndex[rowIndex] {
                                         Text(milestone, format: .currency(code: "USD").notation(.compactName))
@@ -1026,7 +1026,7 @@ private struct DraggableTimelineMarker<Content: View>: View {
             .overlay(alignment: .topTrailing) {
                 if isDragging {
                     Text("Snaps to \(String(liveYear))")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)

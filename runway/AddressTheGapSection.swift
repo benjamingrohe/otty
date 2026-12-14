@@ -23,7 +23,7 @@ struct AddressTheGapSection: View {
                 gapCard(summaryTip)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("WHAT YOU CAN DO").ottyEyebrow()
+                    Text("What you can do").ottyEyebrow()
                         .padding(.horizontal, 4)
 
                     if detailedTips.isEmpty {
@@ -75,12 +75,12 @@ struct AddressTheGapSection: View {
             if let gapDetails {
                 HStack(spacing: 28) {
                     statPair(
-                        label: gapDetails.status == .red ? "RUNS OUT IN" : "GAP STARTS",
+                        label: gapDetails.status == .red ? "Runs out in" : "Gap starts",
                         value: String(gapDetails.startYear),
                         valueColor: OttyTheme.textPrimary
                     )
                     statPair(
-                        label: "TOTAL SHORTFALL (\(gapDetails.startYear)–\(gapDetails.endYear))",
+                        label: "Total shortfall (\(gapDetails.startYear)–\(gapDetails.endYear))",
                         value: gapDetails.totalShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0))),
                         valueColor: OttyTheme.numberAccent
                     )
@@ -88,13 +88,13 @@ struct AddressTheGapSection: View {
                 Divider()
                 HStack(spacing: 28) {
                     statPair(
-                        label: gapDetails.status == .red ? "PLAN ENDS" : "RECOVERS BY",
+                        label: gapDetails.status == .red ? "Plan ends" : "Recovers by",
                         value: String(gapDetails.endYear),
                         valueColor: OttyTheme.textPrimary,
                         large: false
                     )
                     statPair(
-                        label: "BALANCE THEN",
+                        label: "Balance then",
                         value: gapDetails.balanceAtEnd.formatted(.currency(code: "USD").precision(.fractionLength(0))),
                         valueColor: gapDetails.status == .red ? OttyTheme.warning : OttyTheme.primary,
                         large: false
@@ -119,9 +119,8 @@ struct AddressTheGapSection: View {
     private func statPair(label: String, value: String, valueColor: Color, large: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(OttyTheme.textSecondary)
-                .tracking(0.3)
             Text(value)
                 .font(.system(size: large ? 22 : 18, weight: .bold, design: .serif))
                 .foregroundStyle(valueColor)
@@ -237,20 +236,24 @@ struct AddressTheGapSection: View {
                 let formattedRemaining = tradeOff.remainingShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
                 badge(text: "Helps, but still short \(formattedRemaining)", color: OttyTheme.numberAccent)
             }
+            // Only show the before → after balance when it actually moves; when
+            // both end at the same floor ("$20,000 → $20,000") it says nothing.
+            if abs(tradeOff.newOverallEndingBalance - tradeOff.originalOverallEndingBalance) >= 1 {
             HStack(spacing: 6) {
                 Text(tradeOff.originalOverallEndingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(OttyTheme.textSecondary)
                     .strikethrough()
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(OttyTheme.textSecondary)
                 Text(tradeOff.newOverallEndingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(OttyTheme.textPrimary)
-                Text("by \(tradeOff.planEndYear)")
+                Text("by \(String(tradeOff.planEndYear))")
                     .font(.system(size: 12))
                     .foregroundStyle(OttyTheme.textSecondary)
+            }
             }
             if tradeOff.newStatus != tradeOff.originalStatus {
                 Text("⚠️ Also changes your plan's overall status")
@@ -265,32 +268,36 @@ struct AddressTheGapSection: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 24) {
                 statPair(
-                    label: "WITHDRAWN",
+                    label: "Withdrawn",
                     value: tradeOff.totalWithdrawn.formatted(.currency(code: "USD").precision(.fractionLength(0))),
                     valueColor: OttyTheme.textPrimary,
                     large: false
                 )
                 statPair(
-                    label: "PENALTY + TAX",
+                    label: "Penalty + tax",
                     value: tradeOff.penaltyAndTaxCost.formatted(.currency(code: "USD").precision(.fractionLength(0))),
                     valueColor: OttyTheme.warning,
                     large: false
                 )
             }
+            // Only show the before → after balance when it actually moves; when
+            // both end at the same floor ("$20,000 → $20,000") it says nothing.
+            if abs(tradeOff.newOverallEndingBalance - tradeOff.originalOverallEndingBalance) >= 1 {
             HStack(spacing: 6) {
                 Text(tradeOff.originalOverallEndingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(OttyTheme.textSecondary)
                     .strikethrough()
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(OttyTheme.textSecondary)
                 Text(tradeOff.newOverallEndingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(OttyTheme.textPrimary)
-                Text("by \(tradeOff.planEndYear)")
+                Text("by \(String(tradeOff.planEndYear))")
                     .font(.system(size: 12))
                     .foregroundStyle(OttyTheme.textSecondary)
+            }
             }
             if tradeOff.newStatus != tradeOff.originalStatus {
                 Text("⚠️ Also changes your plan's overall status")
@@ -316,7 +323,7 @@ struct AddressTheGapSection: View {
 
     private func badge(text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)

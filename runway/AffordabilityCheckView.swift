@@ -35,7 +35,7 @@ struct AffordabilityCheckView: View {
             }
         }
         .ottyBackground()
-        .navigationTitle("Afford It?")
+        .navigationTitle("Afford it?")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(stage == .result)
         .toolbar {
@@ -67,7 +67,7 @@ struct AffordabilityCheckView: View {
     private var entryView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Can I Afford This?")
+                Text("Can I afford this?")
                     .font(OttyTheme.headline(28))
                     .foregroundStyle(OttyTheme.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -78,7 +78,7 @@ struct AffordabilityCheckView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("WHAT ARE YOU CONSIDERING?").ottyEyebrow()
+                    Text("What are you considering?").ottyEyebrow()
 
                     TextField("e.g. New car, Japan trip", text: $label)
                         .font(.system(size: 16))
@@ -92,7 +92,7 @@ struct AffordabilityCheckView: View {
                         )
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Purchase Amount")
+                        Text("Purchase amount")
                             .font(.subheadline.bold())
                             .foregroundStyle(OttyTheme.textPrimary)
                         LiveCurrencyField(placeholder: "0", value: $purchaseAmount)
@@ -108,7 +108,7 @@ struct AffordabilityCheckView: View {
 
                     if hasOngoingCost {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Monthly Cost")
+                            Text("Monthly cost")
                                 .font(.subheadline.bold())
                                 .foregroundStyle(OttyTheme.textPrimary)
                             LiveCurrencyField(placeholder: "0", value: $ongoingMonthlyCost)
@@ -131,7 +131,7 @@ struct AffordabilityCheckView: View {
                     )
                     withAnimation { stage = .result }
                 } label: {
-                    Text("Check Affordability")
+                    Text("Check affordability")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.ottyPrimary)
@@ -203,7 +203,7 @@ struct AffordabilityCheckView: View {
     @ViewBuilder
     private func trajectoryCard(_ result: AffordabilityCalculator.Result) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("IMPACT ON YOUR LIQUIDITY").ottyEyebrow()
+            Text("Impact on your liquidity").ottyEyebrow()
             Text("Projected savings + checking over the next \(result.projectionHorizonMonths) months, with and without this purchase.")
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
@@ -264,15 +264,15 @@ struct AffordabilityCheckView: View {
             HStack(spacing: 14) {
                 HStack(spacing: 4) {
                     dashedSwatch(color: .black)
-                    Text("Without this").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Without this").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 HStack(spacing: 4) {
                     dashedSwatch(color: OttyTheme.numberAccent, solid: true)
-                    Text("With this").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("With this").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 HStack(spacing: 4) {
                     dashedSwatch(color: OttyTheme.warning.opacity(0.6))
-                    Text("Your floor").font(.caption2).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Your floor").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
             }
         }
@@ -305,7 +305,7 @@ struct AffordabilityCheckView: View {
     @ViewBuilder
     private func numbersCard(_ result: AffordabilityCalculator.Result) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("THE NUMBERS").ottyEyebrow()
+            Text("The numbers").ottyEyebrow()
             detailRow(label: "Available above your floor today", value: result.availableLiquidityToday, isGood: !result.breachesFloorImmediately)
             detailRow(label: "Monthly cash flow today", value: result.monthlyCashFlowBefore, isGood: result.monthlyCashFlowBefore >= 0)
             if hasOngoingCost {
@@ -333,7 +333,7 @@ struct AffordabilityCheckView: View {
     @ViewBuilder
     private func suggestionsCard(_ result: AffordabilityCalculator.Result) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("WHAT YOU CAN DO INSTEAD").ottyEyebrow()
+            Text("What you can do instead").ottyEyebrow()
 
             suggestionRow(icon: "arrow.down.circle", text: "The most you could put toward this without dipping below your floor within \(result.projectionHorizonMonths) months is \(result.maxAffordableWithinHorizon.formatted(.currency(code: "USD").precision(.fractionLength(0)))).")
 

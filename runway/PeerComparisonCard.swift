@@ -31,18 +31,18 @@ struct PeerComparisonCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("HOW YOU COMPARE").ottyEyebrow()
+            Text("How you compare").ottyEyebrow()
             Text("Ages \(PeerBenchmarkData.bracketLabel(bracket))")
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
 
-            comparisonRow(title: "Total Assets", actual: totalAssets, benchmark: bracket.medianNetWorth, benchmarkLabel: "median")
+            comparisonRow(title: "Total assets", actual: totalAssets, benchmark: bracket.medianNetWorth, benchmarkLabel: "median")
             Divider()
             comparisonRow(title: "401(k)/IRA", actual: retirementBalance, benchmark: bracket.averageRetirementBalance, benchmarkLabel: "average")
 
             Divider()
             Text("Based on the Federal Reserve's Survey of Consumer Finances (2022, net worth) and Fidelity Investments (Q2 2026, 401(k)/IRA). Broad population figures that don't account for your specific circumstances, location, or goals — general context only, not a target to hit.")
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -65,7 +65,7 @@ struct PeerComparisonCard: View {
             }
             HStack(spacing: 4) {
                 Image(systemName: result.isAbove ? "arrow.up" : "arrow.down")
-                    .font(.caption2.bold())
+                    .font(.caption.bold())
                 Text("\(result.text) (\(benchmarkLabel): \(benchmark, format: .currency(code: "USD").precision(.fractionLength(0))))")
                     .fixedSize(horizontal: false, vertical: true)
             }

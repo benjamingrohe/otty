@@ -43,10 +43,10 @@ struct TargetStatusCard: View {
 
     private var label: String {
         switch summary.state {
-        case .ahead: return "AHEAD OF TARGET"
-        case .onTarget: return summary.isThinMargin ? "THIN MARGIN" : "ON TARGET"
-        case .behind: return "BEHIND TARGET"
-        case .notReachable: return "NOT YET REACHABLE"
+        case .ahead: return "Ahead of target"
+        case .onTarget: return summary.isThinMargin ? "Thin margin" : "On target"
+        case .behind: return "Behind target"
+        case .notReachable: return "Not yet reachable"
         }
     }
 
@@ -123,10 +123,9 @@ struct TargetStatusCard: View {
     /// What would make the target work, in the same unit they'd think in.
     private var leversBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("WHAT WOULD GET YOU TO \(summary.targetAge)")
-                .font(.system(size: 10, weight: .semibold))
+            Text("What would get you to \(summary.targetAge)")
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.55))
-                .tracking(0.5)
             if let cut = summary.monthlySpendingCut {
                 leverRow(icon: "arrow.down.circle", text: "Spend \(dollars(cut))/mo less")
             }
@@ -177,12 +176,11 @@ struct TargetStatusCard: View {
                     Text(label)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.85))
-                        .tracking(0.5)
                 }
                 Spacer()
                 Button(action: onChangeTarget) {
                     Text("Target \(summary.targetAge)")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.85))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -330,7 +328,7 @@ private struct AgeLine: View {
         let showsSupported = supported != summary.targetAge
         if !showsSupported {
             Text("Target \(summary.targetAge)")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.8))
             Spacer()
         } else if supported < summary.targetAge {
@@ -346,7 +344,7 @@ private struct AgeLine: View {
 
     private func labelItem(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(color)
     }
 }
@@ -361,7 +359,7 @@ struct RetirementTimingPromptCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("ONE QUICK QUESTION").ottyEyebrow()
+            Text("One quick question").ottyEyebrow()
             Text("When do you want to stop working?")
                 .font(.system(size: 20, weight: .bold, design: .serif))
                 .foregroundStyle(OttyTheme.textPrimary)

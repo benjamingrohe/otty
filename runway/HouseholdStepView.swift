@@ -9,7 +9,7 @@ struct HouseholdStepView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("HOUSEHOLD").ottyEyebrow()
+                        Text("Household").ottyEyebrow()
                         OttySegmentedToggle(
                             selection: $viewModel.profile.household.type,
                             options: HouseholdType.allCases.map { ($0, $0.rawValue) }
@@ -22,7 +22,7 @@ struct HouseholdStepView: View {
 
                     if viewModel.profile.household.type == .couple {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("RELATIONSHIP").ottyEyebrow()
+                            Text("Relationship").ottyEyebrow()
                             Picker("Status", selection: Binding(
                                 get: { viewModel.profile.household.relationshipStatus ?? .married },
                                 set: { viewModel.profile.household.relationshipStatus = $0 }
@@ -37,7 +37,7 @@ struct HouseholdStepView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("CHILDREN").ottyEyebrow()
+                        Text("Children").ottyEyebrow()
                         Toggle("Do you have children?", isOn: $viewModel.profile.household.hasChildren)
                             .tint(OttyTheme.primary)
                     }
@@ -46,7 +46,7 @@ struct HouseholdStepView: View {
                     ForEach($viewModel.profile.household.people) { $person in
                         PersonCardView(
                             person: $person,
-                            label: viewModel.profile.household.type == .couple ? "PERSON" : "ABOUT YOU",
+                            label: viewModel.profile.household.type == .couple ? "Person" : "About you",
                             focusedPersonID: $focusedPersonID
                         )
                         .id(person.id)

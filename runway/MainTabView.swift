@@ -19,7 +19,7 @@ struct MainTabView: View {
                 .tag(2)
 
             LifeEventsView(viewModel: viewModel)
-                .tabItem { Label("Life Events", systemImage: "calendar.badge.clock") }
+                .tabItem { Label("Life events", systemImage: "calendar.badge.clock") }
                 .tag(3)
         }
         .tint(OttyTheme.primary)

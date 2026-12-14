@@ -64,7 +64,7 @@ struct AssetGrowthCheckCard: View {
     var body: some View {
         if !checks.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                Text("ASSET GROWTH CHECK").ottyEyebrow()
+                Text("Asset growth check").ottyEyebrow()
 
                 ForEach(checks) { check in
                     VStack(alignment: .leading, spacing: 4) {
@@ -77,7 +77,7 @@ struct AssetGrowthCheckCard: View {
                                 .foregroundStyle(OttyTheme.textPrimary)
                             Spacer()
                             Text("\(check.monthsTracked) mo tracked")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(OttyTheme.textSecondary)
                         }
 
@@ -106,7 +106,7 @@ struct AssetGrowthCheckCard: View {
 
                 Divider()
                 Text("Based on your check-in history for each asset (needs at least 6 months to compute). A short window can be noisy — treat this as a rough directional signal, not a precise measurement.")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(OttyTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -114,7 +114,7 @@ struct AssetGrowthCheckCard: View {
             .ottyCard()
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                Text("ASSET GROWTH CHECK").ottyEyebrow()
+                Text("Asset growth check").ottyEyebrow()
                 Text("Once your 401(k)/IRA, Stocks, or Real Estate have at least 6 months of check-in history, this card will compare their actual growth against what your plan assumes.")
                     .font(.system(size: 14))
                     .foregroundStyle(OttyTheme.textSecondary)

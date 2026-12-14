@@ -32,21 +32,21 @@ struct DebugProjectionView: View {
 
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("INCOME").font(.caption2.bold()).foregroundStyle(.secondary)
+                                    Text("Income").font(.caption.bold()).foregroundStyle(.secondary)
                                     Text(currency(year.totalIncome)).font(.subheadline.bold())
                                 }
                                 Spacer()
                                 VStack(alignment: .center, spacing: 2) {
-                                    Text("GROWTH").font(.caption2.bold()).foregroundStyle(.secondary)
+                                    Text("Growth").font(.caption.bold()).foregroundStyle(.secondary)
                                     Text(currency(year.investmentGrowth)).font(.subheadline.bold())
                                 }
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
-                                    Text("SPENDING").font(.caption2.bold()).foregroundStyle(.secondary)
+                                    Text("Spending").font(.caption.bold()).foregroundStyle(.secondary)
                                     Text(currency(year.totalSpending)).font(.subheadline.bold())
                                     if viewModel.profile.spending.phases.useSpendingCurve {
                                         Text(phaseLabel(for: year.yearIndex))
-                                            .font(.caption2)
+                                            .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }
                                 }
@@ -70,7 +70,7 @@ struct DebugProjectionView: View {
                             Divider()
 
                             if !year.assetSnapshots.isEmpty {
-                                Text("ASSETS")
+                                Text("Assets")
                                     .font(.caption.bold())
                                     .foregroundStyle(.secondary)
 
@@ -83,8 +83,8 @@ struct DebugProjectionView: View {
                                             Text(snapshot.assetName)
                                                 .font(.subheadline.bold())
                                             if !snapshot.isAvailable {
-                                                Text(snapshot.yearsLockedRemaining > 0 ? "LOCKED · \(snapshot.yearsLockedRemaining) yr" : "LOCKED")
-                                                    .font(.caption2.bold())
+                                                Text(snapshot.yearsLockedRemaining > 0 ? "LOCKED · \(snapshot.yearsLockedRemaining) yr" : "Locked")
+                                                    .font(.caption.bold())
                                                     .padding(.horizontal, 6)
                                                     .padding(.vertical, 2)
                                                     .background(Color.gray.opacity(0.2))
@@ -134,7 +134,7 @@ struct DebugProjectionView: View {
                             }
 
                             if !year.incomeSnapshots.isEmpty {
-                                Text("INCOME SOURCES")
+                                Text("Income sources")
                                     .font(.caption.bold())
                                     .foregroundStyle(.secondary)
                                     .padding(.top, year.assetSnapshots.isEmpty ? 0 : 4)
@@ -152,7 +152,7 @@ struct DebugProjectionView: View {
                             }
 
                             if !year.fixedExpenseSnapshots.isEmpty || year.variableSpendingThisYear > 0 {
-                                Text("EXPENSES")
+                                Text("Expenses")
                                     .font(.caption.bold())
                                     .foregroundStyle(.secondary)
                                     .padding(.top, 4)

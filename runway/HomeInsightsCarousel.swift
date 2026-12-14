@@ -150,7 +150,7 @@ private struct PeerComparisonEnablePromptCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("HOW YOU COMPARE").ottyEyebrow()
+            Text("How you compare").ottyEyebrow()
             Text("See how your total assets and 401(k)/IRA balance compare to published national statistics for your age group.")
                 .font(.system(size: 14))
                 .foregroundStyle(OttyTheme.textSecondary)
@@ -162,7 +162,7 @@ private struct PeerComparisonEnablePromptCard: View {
             Button {
                 onEnable()
             } label: {
-                Text("Enable Comparison")
+                Text("Enable comparison")
             }
             .buttonStyle(.ottyPrimary)
         }
