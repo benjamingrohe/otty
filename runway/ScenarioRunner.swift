@@ -9,7 +9,7 @@ import Foundation
 /// starting point for any run). The engine never needs to know scenarios
 /// exist at all, so it can't drift from the single, shared source of truth
 /// used for the real plan and What-If Explorer alike.
-struct ScenarioRunner {
+nonisolated struct ScenarioRunner {
     struct Result {
         var yearByYear: [YearProjection]
         var projectionResult: ProjectionResult
