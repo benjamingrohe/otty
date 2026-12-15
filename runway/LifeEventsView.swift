@@ -76,8 +76,20 @@ struct LifeEventsView: View {
                     emptyState
                 }
             }
-            .navigationTitle("Life events")
+            .navigationTitle("Plan")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        TrajectoryDetailView(
+                            result: viewModel.result,
+                            currentYear: Calendar.current.component(.year, from: Date()),
+                            profile: viewModel.profile,
+                            viewModel: viewModel
+                        )
+                    } label: {
+                        Label("Balance over time", systemImage: "chart.xyaxis.line")
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button {

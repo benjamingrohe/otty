@@ -68,7 +68,7 @@ struct PlanWhyView: View {
                         assetHistory: viewModel.assetHistory,
                         showPeerComparison: viewModel.showPeerComparison,
                         onEnablePeerComparison: { viewModel.showPeerComparison = true; viewModel.save() },
-                        onAddressGap: { viewModel.pendingTabSelection = 1 }
+                        onAddressGap: { viewModel.pendingTabSelection = 2 }
                     )
                 }
                 .padding()

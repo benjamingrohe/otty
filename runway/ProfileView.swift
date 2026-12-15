@@ -27,7 +27,7 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             List {
-                Text("Profile")
+                Text("Me")
                     .font(OttyTheme.headline(28))
                     .foregroundStyle(OttyTheme.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -416,7 +416,7 @@ struct ProfileView: View {
                 // Saved scenarios — a real, user-facing feature (not gated):
                 // save named snapshots of the whole profile to compare setups
                 // and switch back later.
-                Text("Saved scenarios").ottyEyebrow()
+                Text("Saved setups").ottyEyebrow()
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 10, leading: 26, bottom: 2, trailing: 20))
@@ -453,7 +453,7 @@ struct ProfileView: View {
                 }
 
                 if viewModel.savedScenarios.isEmpty {
-                    Text("No saved scenarios yet.")
+                    Text("No saved setups yet.")
                         .font(.subheadline)
                         .foregroundStyle(OttyTheme.textSecondary)
                         .listRowSeparator(.hidden)
@@ -466,7 +466,7 @@ struct ProfileView: View {
                         newScenarioName = ""
                         showingSaveScenario = true
                     } label: {
-                        Label("Save current as scenario", systemImage: "plus")
+                        Label("Save current setup", systemImage: "plus")
                             .font(.system(size: 15, weight: .semibold))
                     }
                     .foregroundStyle(OttyTheme.primary)
@@ -478,7 +478,7 @@ struct ProfileView: View {
                             .foregroundStyle(OttyTheme.textSecondary.opacity(0.5))
                     )
 
-                    Text("Snapshots everything (household, assets, income, spending, goal) under a name, so you can compare different setups and switch back anytime — survives Restart Onboarding.")
+                    Text("Snapshots everything (household, assets, income, spending, goal) under a name, so you can switch back anytime. What-ifs live in Explore.")
                         .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                 }
