@@ -12,7 +12,7 @@ struct MainTabView: View {
 
             // Home: how am I doing? Plan: what do I expect to happen? Explore: what if…?
             // Me: what does the plan run on?
-            LifeEventsView(viewModel: viewModel)
+            PlanTimelineView(viewModel: viewModel)
                 .tabItem { Label("Plan", systemImage: "calendar") }
                 .tag(1)
 

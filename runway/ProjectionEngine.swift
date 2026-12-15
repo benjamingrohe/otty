@@ -107,6 +107,21 @@ nonisolated struct ProjectionEngine {
 
     static func project(profile: FinancialProfile, earlyAccess401kAssetID: UUID? = nil, earlyAccess401kFromYearIndex: Int? = nil, simulationStartYear: Int? = nil, sweepExcessCheckingToAssetID: UUID? = nil, oneTimeCashEvents: [Int: Double] = [:], inflationYearsAlreadyApplied: Int = 0) -> ProjectionResult {
 
+        // Life events the person expects ("I expect this" on the Plan timeline)
+        // are part of the real plan, so they apply to every projection.
+        var profile = profile
+        var oneTimeCashEvents = oneTimeCashEvents
+        if let planned = LifeEventProjectionAdapter.planned(
+            profile,
+            startCalendarYear: simulationStartYear ?? Calendar.current.component(.year, from: Date()),
+            inflationYearsAlreadyApplied: inflationYearsAlreadyApplied
+        ) {
+            profile = planned.profile
+            for (yearIndex, amount) in planned.oneTimeCashEvents {
+                oneTimeCashEvents[yearIndex, default: 0] += amount
+            }
+        }
+
         // Tolerance below which a leftover "shortfall" is treated as floating-point
         // rounding noise (from the tax gross-up math), not a genuine shortfall.
         let shortfallTolerance: Double = 1.0

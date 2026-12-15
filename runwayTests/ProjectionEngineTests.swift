@@ -338,4 +338,33 @@ final class ProjectionEngineTests: XCTestCase {
         XCTAssertEqual(tenth.totalTaxPaid, first.totalTaxPaid * factor, accuracy: 5)
         XCTAssertEqual(tenth.totalIncome, first.totalIncome * factor, accuracy: 5)
     }
+
+    // MARK: - Life events in the plan
+
+    func testPlannedLifeEventsCountAndExploringOnesDoNot() {
+        let year = Calendar.current.component(.year, from: Date())
+        var profile = makeProfile(
+            assets: [
+                Asset(name: "Checking", category: .checking, balance: 100_000, annualGrowthRate: 0),
+                Asset(name: "Savings", category: .savings, balance: 1_500_000, annualGrowthRate: 0.02)
+            ],
+            variableMonthlySpending: 3000
+        )
+        let baseline = ProjectionEngine.project(profile: profile)
+
+        // Just exploring: a huge windfall that must not touch the plan.
+        profile.lifeEventsPlan.events = [LifeEvent(name: "Lottery", icon: "🎟️", calendarYear: year + 1, oneTimeImpact: 1_000_000)]
+        let exploring = ProjectionEngine.project(profile: profile)
+        XCTAssertEqual(exploring.yearByYear.last!.endingBalance, baseline.yearByYear.last!.endingBalance, accuracy: 1)
+
+        // I expect this: $1,000/mo more in fixed costs from two years out.
+        profile.lifeEventsPlan.events.append(LifeEvent(name: "Care", icon: "🩺", calendarYear: year + 2, monthlyFixedCostChange: 1000, inPlan: true))
+        let planned = ProjectionEngine.project(profile: profile)
+        XCTAssertEqual(planned.yearByYear[1].totalSpending, baseline.yearByYear[1].totalSpending, accuracy: 1)
+        XCTAssertGreaterThan(planned.yearByYear[5].totalSpending - baseline.yearByYear[5].totalSpending, 12_000)
+
+        // Saved before this existed: loads as exploring.
+        let old = try! JSONDecoder().decode(LifeEvent.self, from: Data(#"{"name":"Old","icon":"x","calendarYear":2030}"#.utf8))
+        XCTAssertFalse(old.inPlan)
+    }
 }

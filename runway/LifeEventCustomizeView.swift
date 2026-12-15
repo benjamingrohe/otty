@@ -34,6 +34,8 @@ struct LifeEventCustomizeView: View {
     @State private var durationYears: Int   // only meaningful when NOT indefinite
     @State private var calendarYear: Int
     @State private var selectedAssetID: UUID?
+    /// "I expect this" (part of the plan) or "Just exploring" (a what-if only).
+    @State private var inPlan: Bool
 
     init(
         template: LifeEventTemplateType,
@@ -64,6 +66,7 @@ struct LifeEventCustomizeView: View {
             _durationYears = State(initialValue: Self.defaultDuration(for: template))
         }
         _calendarYear = State(initialValue: existingEvent?.calendarYear ?? currentYear + 5)
+        _inPlan = State(initialValue: existingEvent?.inPlan ?? true)
     }
 
     // Only the levers each template is actually about get a non-zero
@@ -257,10 +260,23 @@ struct LifeEventCustomizeView: View {
                         }
                     }
 
+                    sectionCard(title: "Is this part of your plan?") {
+                        Picker("Part of your plan", selection: $inPlan) {
+                            Text("I expect this").tag(true)
+                            Text("Just exploring").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                        Text(inPlan
+                             ? "Your plan and Home include it."
+                             : "Shown dashed on your timeline. Your plan and Home ignore it.")
+                            .font(.system(size: 13))
+                            .foregroundStyle(OttyTheme.textSecondary)
+                    }
+
                     Button {
                         save()
                     } label: {
-                        Text(isEditing ? "Save changes" : "Add to timeline")
+                        Text(isEditing ? "Save changes" : (inPlan ? "Add to my plan" : "Add as a what-if"))
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
@@ -344,6 +360,7 @@ struct LifeEventCustomizeView: View {
         event.monthlyVariableSpendingChange = template.allowsOngoingChanges ? monthlyVariableSpendingChange : 0
         event.monthlyIncomeChange = template.allowsOngoingChanges ? monthlyIncomeChange : 0
         event.relatedAssetID = template == .sellRealEstate ? selectedAssetID : nil
+        event.inPlan = inPlan
         onSave(event)
         dismiss()
     }

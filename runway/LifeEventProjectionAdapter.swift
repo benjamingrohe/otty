@@ -66,6 +66,45 @@ nonisolated enum LifeEventProjectionAdapter {
 
         return Applied(profile: modifiedProfile, oneTimeCashEvents: oneTimeCashEvents)
     }
+
+    /// The events the person marked "I expect this", applied to the profile so
+    /// every projection of the real plan includes them. Returns nil when there
+    /// are none. The planned events are removed from the returned profile so
+    /// they are never applied twice.
+    ///
+    /// - A home sale tied to a property sets that property's sale year
+    ///   (the engine already knows how to sell it, pay the mortgage and tax),
+    ///   instead of dropping the equity in as loose cash.
+    /// - startCalendarYear is the first simulated year (a scenario segment can
+    ///   start later than today); inflationYearsAlreadyApplied scales the
+    ///   monthly amounts, which are entered in today's money, to that segment.
+    static func planned(_ profile: FinancialProfile, startCalendarYear: Int, inflationYearsAlreadyApplied: Int = 0) -> Applied? {
+        let planned = profile.lifeEventsPlan.events.filter { $0.inPlan }
+        guard !planned.isEmpty else { return nil }
+        var base = profile
+        base.lifeEventsPlan.events.removeAll { $0.inPlan }
+        let scale = pow(1 + profile.spending.annualInflationRate, Double(max(inflationYearsAlreadyApplied, 0)))
+
+        var events: [LifeEvent] = []
+        for original in planned {
+            var event = original
+            if event.templateType == .sellRealEstate,
+               let assetID = event.relatedAssetID,
+               let index = base.assets.firstIndex(where: { $0.id == assetID }) {
+                base.assets[index].plannedSaleYear = event.calendarYear
+                event.oneTimeImpact = 0
+            }
+            event.monthlyIncomeChange *= scale
+            event.monthlyFixedCostChange *= scale
+            event.monthlyVariableSpendingChange *= scale
+            events.append(event)
+        }
+
+        let applied = apply(events: events, to: base, currentYear: startCalendarYear)
+        // A one-time amount from a year that is already behind this segment has happened.
+        let cash = applied.oneTimeCashEvents.filter { $0.key >= 0 }
+        return Applied(profile: applied.profile, oneTimeCashEvents: cash)
+    }
 }
 
 /// The full result of recalculating a plan with its placed life events
@@ -80,7 +119,10 @@ nonisolated struct LifeEventsPlanSummary {
 
 nonisolated enum LifeEventsProjectionCalculator {
     static func summarize(baseProfile: FinancialProfile, currentYear: Int) -> LifeEventsPlanSummary {
-        let applied = LifeEventProjectionAdapter.apply(events: baseProfile.lifeEventsPlan.events, to: baseProfile, currentYear: currentYear)
+        // Planned events are already part of every projection (ProjectionEngine
+        // applies them); only the "just exploring" ones are added here.
+        let exploring = baseProfile.lifeEventsPlan.events.filter { !$0.inPlan }
+        let applied = LifeEventProjectionAdapter.apply(events: exploring, to: baseProfile, currentYear: currentYear)
         let result = ProjectionEngine.project(profile: applied.profile, oneTimeCashEvents: applied.oneTimeCashEvents)
         let retirementSummary = RetirementAgeCalculator.summarize(profile: applied.profile, result: result, currentYear: currentYear, oneTimeCashEvents: applied.oneTimeCashEvents)
         return LifeEventsPlanSummary(result: result, retirementSummary: retirementSummary)
