@@ -119,34 +119,34 @@ struct OnboardingWizardView: View {
             case 0:
                 HouseholdStepView(viewModel: viewModel)
             case 1:
-                AssetsStepView(viewModel: viewModel)
-            case 2:
-                IncomeStepView(viewModel: viewModel)
-            case 3:
-                SpendingStepView(viewModel: viewModel)
-            default:
                 GoalStepView(viewModel: viewModel)
+            case 2:
+                AssetsStepView(viewModel: viewModel)
+            case 3:
+                IncomeStepView(viewModel: viewModel)
+            default:
+                SpendingStepView(viewModel: viewModel)
             }
         }
     }
 
     private var stepTitle: String {
         switch currentStep {
-        case 0: return "About your household"
-        case 1: return "Your savings & investments"
-        case 2: return "Income"
-        case 3: return "Your spending"
-        default: return "Your goal"
+        case 0: return "About you"
+        case 1: return "Your goal"
+        case 2: return "Your savings & investments"
+        case 3: return "Income"
+        default: return "Your spending"
         }
     }
 
     private var stepSubtitle: String {
         switch currentStep {
-        case 0: return "This helps Otty personalize your plan horizon."
-        case 1: return "Total nest egg across all accounts — 401(k), IRAs, savings, investments."
-        case 2: return "Social Security, pensions, rental income, or any regular income."
-        case 3: return "How much do you spend per year?"
-        default: return "When do you want to stop working, and what should this money do for you?"
+        case 0: return "Who the plan is for, and how long it should last."
+        case 1: return "Your goal frames every number after it. You can change it any time."
+        case 2: return "Every account, with whose it is. A home counts too."
+        case 3: return "Pay, Social Security, pensions, rent or any other regular income."
+        default: return "How much do you spend per year?"
         }
     }
 }

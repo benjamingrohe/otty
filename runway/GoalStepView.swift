@@ -46,9 +46,6 @@ struct GoalStepView: View {
                     .foregroundStyle(OttyTheme.textPrimary)
             }
 
-            Text("Ages and life expectancy are set in the Household step.")
-                .font(.system(size: 13))
-                .foregroundStyle(OttyTheme.textSecondary)
         }
         .ottyCard()
     }

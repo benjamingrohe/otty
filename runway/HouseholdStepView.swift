@@ -36,13 +36,6 @@ struct HouseholdStepView: View {
                         .ottyCard()
                     }
 
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Children").ottyEyebrow()
-                        Toggle("Do you have children?", isOn: $viewModel.profile.household.hasChildren)
-                            .tint(OttyTheme.primary)
-                    }
-                    .ottyCard()
-
                     ForEach($viewModel.profile.household.people) { $person in
                         PersonCardView(
                             person: $person,

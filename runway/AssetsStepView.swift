@@ -211,6 +211,12 @@ struct AddAssetSheet: View {
     @State private var mortgageBalance: Double = 0
     @State private var mortgageYearsRemaining: Int = 15
     @State private var plannedSaleYear: Int = Calendar.current.component(.year, from: Date()) + 10
+    @State private var saleChoice: SaleChoice = .notSure
+
+    enum SaleChoice: String, CaseIterable, Identifiable {
+        case no = "No", notSure = "Not sure", yes = "Yes, around…"
+        var id: String { rawValue }
+    }
 
     // 401(k) specific state
     @State private var drawEarly: Bool = false
@@ -219,6 +225,26 @@ struct AddAssetSheet: View {
     private var isEditing: Bool {
         if case .edit = context { return true }
         return false
+    }
+
+    /// "Ben's 401(k)", "Joint savings", "Home": clear names when none is typed, so a couple
+    /// never ends up with two rows both called "401(k)/IRA".
+    private var defaultName: String {
+        let short: String
+        switch category {
+        case .savings: short = "Savings"
+        case .checking: short = "Checking"
+        case .retirement401k: short = "401(k)"
+        case .stocks: short = "Brokerage"
+        case .realEstate: return "Home"
+        case .other: short = "Other savings"
+        }
+        guard viewModel.profile.household.type == .couple else { return short }
+        if let person = viewModel.profile.household.people.first(where: { $0.id == ownerID }),
+           !person.name.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "\(person.name)'s \(short)"
+        }
+        return ownerID == nil ? "Joint \(short.lowercased())" : short
     }
 
     private var saleYearRange: ClosedRange<Int> {
@@ -231,7 +257,7 @@ struct AddAssetSheet: View {
         NavigationStack {
             Form {
                 Section("Name") {
-                    TextField("e.g. Chase Savings", text: $name)
+                    TextField(defaultName, text: $name)
                         .foregroundStyle(OttyTheme.textPrimary)
                 }
 
@@ -334,11 +360,19 @@ struct AddAssetSheet: View {
                     }
 
                     Section {
-                        Stepper("Sell in \(String(plannedSaleYear))", value: $plannedSaleYear, in: saleYearRange)
+                        Picker("Do you plan to sell it?", selection: $saleChoice) {
+                            ForEach(SaleChoice.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        if saleChoice == .yes {
+                            Stepper("Sell in \(String(plannedSaleYear))", value: $plannedSaleYear, in: saleYearRange)
+                        }
                     } header: {
-                        Text("Planned sale")
+                        Text("Do you plan to sell it?")
                     } footer: {
-                        Text("This property won't be counted as spendable money until this year — it'll keep appreciating in value, but the plan won't draw from it until it's sold. Mortgage payoff and net proceeds are calculated automatically in that year.")
+                        Text(saleChoice == .yes
+                             ? "The plan sells it that year: it pays off the mortgage and the rest becomes money you can spend. Until then it isn't counted as spendable."
+                             : "Not sure is fine. The plan keeps the home. You can try selling it as a what-if on the Plan tab, without changing your plan.")
                     }
                 }
 
@@ -383,14 +417,16 @@ struct AddAssetSheet: View {
             ownerID = asset.ownerID
             mortgageBalance = asset.mortgageBalance
             mortgageYearsRemaining = asset.mortgageYearsRemaining
-            plannedSaleYear = asset.plannedSaleYear ?? saleYearRange.lowerBound
+            plannedSaleYear = asset.plannedSaleYear ?? min(saleYearRange.lowerBound + 10, saleYearRange.upperBound)
+            saleChoice = asset.plannedSaleYear == nil ? .notSure : .yes
             drawEarly = asset.plannedEarlyAccessYear != nil
             earlyAccessYear = asset.plannedEarlyAccessYear ?? saleYearRange.lowerBound
         } else {
             growthRatePercent = category.defaultGrowthRate * 100
             growthRateScenario = .realistic
             ownerID = viewModel.profile.household.people.first?.id
-            plannedSaleYear = saleYearRange.lowerBound
+            plannedSaleYear = min(saleYearRange.lowerBound + 10, saleYearRange.upperBound)
+            saleChoice = .notSure
         }
     }
 
@@ -409,7 +445,7 @@ struct AddAssetSheet: View {
 
         let asset = Asset(
             id: assetID,
-            name: name.isEmpty ? category.rawValue : name,
+            name: name.trimmingCharacters(in: .whitespaces).isEmpty ? defaultName : name,
             category: category,
             balance: clampedBalance,
             annualGrowthRate: growthRatePercent / 100,
@@ -417,7 +453,7 @@ struct AddAssetSheet: View {
             gainFraction: clampedGainFraction,
             mortgageBalance: category == .realEstate ? clampedMortgageBalance : 0,
             mortgageYearsRemaining: category == .realEstate ? mortgageYearsRemaining : 0,
-            plannedSaleYear: category == .realEstate ? plannedSaleYear : nil,
+            plannedSaleYear: category == .realEstate && saleChoice == .yes ? plannedSaleYear : nil,
             plannedEarlyAccessYear: category == .retirement401k && drawEarly ? earlyAccessYear : nil
         )
 

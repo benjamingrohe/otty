@@ -21,8 +21,6 @@ struct LifeEventTemplatePickerView: View {
     private var availableTemplates: [LifeEventTemplateType] {
         LifeEventTemplateType.allCases.filter { template in
             switch template {
-            case .kidsCollege:
-                return viewModel.profile.household.hasChildren
             case .sellRealEstate:
                 return viewModel.profile.assets.contains { $0.category == .realEstate }
             default:
