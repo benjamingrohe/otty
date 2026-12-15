@@ -94,7 +94,7 @@ struct IncomeStepView: View {
     }
 
     private func detailText(for source: IncomeSource) -> String {
-        let amountText = source.annualAmount.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let amountText = source.annualAmount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
         var text = "\(amountText)/yr · starts age \(source.startAge)"
         if let end = source.endAge {
             text += " · ends age \(end)"
@@ -146,7 +146,9 @@ struct AddIncomeSheet: View {
     }
 
     private var computedSocialSecurityAnnualAmount: Double {
-        fraMonthlyBenefit * 12 * claimingAge.benefitMultiplier
+        isSpain
+            ? fraMonthlyBenefit * viewModel.profile.country.publicPensionPaymentsPerYear
+            : fraMonthlyBenefit * 12 * claimingAge.benefitMultiplier
     }
 
     var body: some View {
@@ -155,7 +157,7 @@ struct AddIncomeSheet: View {
                 Section("Type") {
                     Picker("Type", selection: $incomeType) {
                         ForEach(IncomeType.allCases) { type in
-                            Text(type.rawValue).tag(type)
+                            Text(type == .socialSecurity ? viewModel.profile.country.publicPensionName : type.rawValue).tag(type)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -231,16 +233,21 @@ struct AddIncomeSheet: View {
         }
     }
 
+    private var isSpain: Bool { viewModel.profile.country == .spain }
+
     private var socialSecuritySection: some View {
         Group {
             Section {
                 LiveCurrencyField(placeholder: "Monthly Benefit", value: $fraMonthlyBenefit)
             } header: {
-                Text("Estimated Monthly Benefit at Full Retirement Age (67)")
+                Text(isSpain ? "Expected monthly pension (gross)" : "Estimated Monthly Benefit at Full Retirement Age (67)")
             } footer: {
-                Text("Use the estimate from your Social Security statement (ssa.gov/myaccount). This assumes Full Retirement Age of 67, accurate for anyone born 1960 or later.")
+                Text(isSpain
+                     ? "Use the estimate from the Seguridad Social simulator (Tu Seguridad Social). Paid 14 times a year, from the ordinary retirement age of 67."
+                     : "Use the estimate from your Social Security statement (ssa.gov/myaccount). This assumes Full Retirement Age of 67, accurate for anyone born 1960 or later.")
             }
 
+            if !isSpain {
             Section {
                 Picker("Claiming Age", selection: $claimingAge) {
                     ForEach(SocialSecurityClaimingAge.allCases) { age in
@@ -251,12 +258,13 @@ struct AddIncomeSheet: View {
             } header: {
                 Text("When will you start claiming?")
             }
+            }
 
             Section {
                 HStack {
                     Text("Resulting annual benefit")
                     Spacer()
-                    Text(computedSocialSecurityAnnualAmount, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    Text(computedSocialSecurityAnnualAmount, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                         .font(.headline)
                 }
             } footer: {
@@ -303,14 +311,14 @@ struct AddIncomeSheet: View {
             let clampedFRABenefit = max(fraMonthlyBenefit, 0)
             source = IncomeSource(
                 id: sourceID,
-                name: name.isEmpty ? "Social Security" : name,
-                annualAmount: max(clampedFRABenefit * 12 * claimingAge.benefitMultiplier, 0),
+                name: name.isEmpty ? viewModel.profile.country.publicPensionName : name,
+                annualAmount: max(isSpain ? clampedFRABenefit * viewModel.profile.country.publicPensionPaymentsPerYear : clampedFRABenefit * 12 * claimingAge.benefitMultiplier, 0),
                 ownerID: viewModel.profile.household.type == .couple ? ownerID : viewModel.profile.household.people.first?.id,
-                startAge: claimingAge.rawValue,
+                startAge: isSpain ? SocialSecurityClaimingAge.fullRetirementAge.rawValue : claimingAge.rawValue,
                 endAge: nil,
                 incomeType: .socialSecurity,
                 socialSecurityFRAMonthlyBenefit: clampedFRABenefit,
-                socialSecurityClaimingAge: claimingAge
+                socialSecurityClaimingAge: isSpain ? .fullRetirementAge : claimingAge
             )
         } else {
             source = IncomeSource(

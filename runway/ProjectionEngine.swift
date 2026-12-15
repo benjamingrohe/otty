@@ -129,7 +129,9 @@ nonisolated struct ProjectionEngine {
         // Approximates the real ~10% federal early-withdrawal penalty, applied
         // only when earlyAccess401kAssetID is set (a "what-if" simulation used by
         // the plan tips engine — never during the normal, real plan projection).
-        let earlyWithdrawalPenaltyRate: Double = 0.10
+        let earlyWithdrawalPenaltyRate: Double = profile.country.earlyWithdrawalPenaltyRate
+        let country = profile.country
+        let unlockAge = country.retirementAccountUnlockAge
 
         let household = profile.household
         let totalYears = household.totalPlanYears
@@ -181,7 +183,7 @@ nonisolated struct ProjectionEngine {
                     household.people.first(where: { $0.id == id })
                 } ?? referencePerson
                 guard let owner else { return true }
-                return (owner.currentAge + yearIndex) >= 60
+                return (owner.currentAge + yearIndex) >= unlockAge
             default:
                 return true
             }
@@ -199,7 +201,7 @@ nonisolated struct ProjectionEngine {
                 } ?? referencePerson
                 guard let owner else { return 0 }
                 let age = owner.currentAge + yearIndex
-                return max(60 - age, 0)
+                return max(unlockAge - age, 0)
             default:
                 return 0
             }
@@ -337,10 +339,10 @@ nonisolated struct ProjectionEngine {
                 // identical whether the income comes from a 401(k)
                 // withdrawal, a salary, or the taxable portion of Social
                 // Security; only the source differs.
-                let taxableSocialSecurity = rawSocialSecurityIncome * profile.incomeTaxSettings.socialSecurityTaxablePortion
+                let taxableSocialSecurity = rawSocialSecurityIncome * (country.publicPensionTaxablePortion ?? profile.incomeTaxSettings.socialSecurityTaxablePortion)
                 let taxableIncome = rawOrdinaryIncome + taxableSocialSecurity
                 ordinaryTaxableBase = taxableIncome
-                incomeTaxThisYear = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: taxableIncome / taxIndex, isMarried: isMarried) * taxIndex
+                incomeTaxThisYear = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: taxableIncome / taxIndex, isMarried: isMarried, country: country) * taxIndex
             }
             let totalIncome = rawTotalIncome - incomeTaxThisYear
 
@@ -410,9 +412,9 @@ nonisolated struct ProjectionEngine {
                 let mortgagePayoffAmount = min(mortgageRemaining, interim)
 
                 let grossGain = interim * asset.gainFraction
-                let exclusion = isMarried ? 500_000.0 : 250_000.0
+                let exclusion = country.homeSaleExclusion(isMarried: isMarried)
                 let taxableGain = max(grossGain - exclusion, 0)
-                let saleTax = taxableGain * TaxCalculator.capitalGainsRate
+                let saleTax = taxableGain * country.capitalGainsRate
 
                 mortgagePayoffByAsset[asset.id] = mortgagePayoffAmount
                 taxByAsset[asset.id] = saleTax
@@ -490,9 +492,9 @@ nonisolated struct ProjectionEngine {
                         for asset in capGainsAssets {
                             let interim = interimBalances[asset.id] ?? 0
                             let shareOfNeed = remainingNetNeeded * (interim / capGainsTotal)
-                            let grossNeeded = TaxCalculator.grossUpForCapitalGains(netNeeded: shareOfNeed, gainFraction: asset.gainFraction)
+                            let grossNeeded = TaxCalculator.grossUpForCapitalGains(netNeeded: shareOfNeed, gainFraction: asset.gainFraction, rate: country.capitalGainsRate)
                             let grossWithdrawal = min(grossNeeded, interim)
-                            let tax = grossWithdrawal * asset.gainFraction * TaxCalculator.capitalGainsRate
+                            let tax = grossWithdrawal * asset.gainFraction * country.capitalGainsRate
                             let netReceived = grossWithdrawal - tax
 
                             netContributionByAsset[asset.id] = -grossWithdrawal
@@ -516,9 +518,9 @@ nonisolated struct ProjectionEngine {
                     guard deferredTotal > 1 else { break }
                     let otherIncome = ordinaryTaxableBase + deferredWithdrawnThisYear
                     // Indexed brackets: work in today's money, then scale back up.
-                    let grossNeeded = TaxCalculator.grossUpForOrdinaryIncomeTax(netNeeded: remainingNetNeeded / taxIndex, isMarried: isMarried, otherTaxableIncome: otherIncome / taxIndex) * taxIndex
+                    let grossNeeded = TaxCalculator.grossUpForOrdinaryIncomeTax(netNeeded: remainingNetNeeded / taxIndex, isMarried: isMarried, otherTaxableIncome: otherIncome / taxIndex, country: country) * taxIndex
                     let grossWithdrawal = min(grossNeeded, deferredTotal)
-                    let tax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: grossWithdrawal / taxIndex, isMarried: isMarried, otherTaxableIncome: otherIncome / taxIndex) * taxIndex
+                    let tax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: grossWithdrawal / taxIndex, isMarried: isMarried, otherTaxableIncome: otherIncome / taxIndex, country: country) * taxIndex
 
                     var totalNetReceived: Double = 0
                     for asset in taxDeferredAssets {
@@ -534,7 +536,7 @@ nonisolated struct ProjectionEngine {
                             let owner = asset.ownerID.flatMap { id in
                                 household.people.first(where: { $0.id == id })
                             } ?? referencePerson
-                            if let owner, (owner.currentAge + yearIndex) < 60 {
+                            if let owner, (owner.currentAge + yearIndex) < unlockAge {
                                 assetTax += assetGross * earlyWithdrawalPenaltyRate
                             }
                         }

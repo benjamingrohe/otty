@@ -53,7 +53,7 @@ struct ScenarioItemAdjustmentRow: View {
                     .font(.subheadline.bold())
                     .foregroundStyle(OttyTheme.textPrimary)
                 Spacer()
-                Text("\(currentAmount, format: .currency(code: "USD").precision(.fractionLength(0)))\(periodLabel)")
+                Text("\(currentAmount, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))\(periodLabel)")
                     .font(.caption)
                     .foregroundStyle(OttyTheme.textSecondary)
             }
@@ -375,7 +375,7 @@ struct ScenarioWizardView: View {
                                 .foregroundStyle(OttyTheme.textSecondary)
                         }
                     }
-                    Text("Your current baseline is \(viewModel.profile.spending.variableMonthlySpending, format: .currency(code: "USD").precision(.fractionLength(0)))/mo.")
+                    Text("Your current baseline is \(viewModel.profile.spending.variableMonthlySpending, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo.")
                         .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                 }
@@ -415,20 +415,20 @@ struct ScenarioWizardView: View {
             switch incomeSourceAdjustments[source.id] ?? .keep {
             case .keep: break
             case .remove: lines.append("Remove income: \(source.name)")
-            case .replace(let amount): lines.append("\(source.name) becomes \(amount.formatted(.currency(code: "USD").precision(.fractionLength(0))))/yr")
+            case .replace(let amount): lines.append("\(source.name) becomes \(amount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/yr")
             }
         }
         for source in newIncomeSources where !source.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            lines.append("New income: \(source.label) (\(source.annualAmount.formatted(.currency(code: "USD").precision(.fractionLength(0))))/yr)")
+            lines.append("New income: \(source.label) (\(source.annualAmount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/yr)")
         }
         if changesVariableSpending {
-            lines.append("Variable spending becomes \(newVariableSpending.formatted(.currency(code: "USD").precision(.fractionLength(0))))/mo")
+            lines.append("Variable spending becomes \(newVariableSpending.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/mo")
         }
         for expense in viewModel.profile.spending.fixedExpenses {
             switch fixedExpenseAdjustments[expense.id] ?? .keep {
             case .keep: break
             case .remove: lines.append("Remove expense: \(expense.name)")
-            case .replace(let amount): lines.append("\(expense.name) becomes \(amount.formatted(.currency(code: "USD").precision(.fractionLength(0))))/mo")
+            case .replace(let amount): lines.append("\(expense.name) becomes \(amount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/mo")
             }
         }
         return lines

@@ -367,4 +367,27 @@ final class ProjectionEngineTests: XCTestCase {
         let old = try! JSONDecoder().decode(LifeEvent.self, from: Data(#"{"name":"Old","icon":"x","calendarYear":2030}"#.utf8))
         XCTAssertFalse(old.inPlan)
     }
+
+    // MARK: - Spain
+
+    func testSpainUsesIRPFAndUnlockedPensionPlan() {
+        // IRPF on €30,000 for one person: 19% to 12,450, 24% to 20,200, 30% above, minus the
+        // personal allowance credit (5,550 × 19%).
+        let expected = 12_450 * 0.19 + (20_200 - 12_450) * 0.24 + (30_000 - 20_200) * 0.30 - 5_550 * 0.19
+        XCTAssertEqual(TaxCalculator.incomeTax(30_000, isMarried: false, country: .spain), expected, accuracy: 1)
+        // A couple is taxed as two people with half each.
+        XCTAssertEqual(TaxCalculator.incomeTax(60_000, isMarried: true, country: .spain), expected * 2, accuracy: 1)
+
+        // A plan de pensiones is not locked until 60 and has no early penalty.
+        var profile = makeProfile(
+            people: [Person(name: "Laurent", currentAge: 45, lifeExpectancy: 85)],
+            assets: [Asset(name: "Plan de pensiones", category: .retirement401k, balance: 2_000_000, annualGrowthRate: 0.03)],
+            variableMonthlySpending: 3000
+        )
+        XCTAssertNotNil(ProjectionEngine.project(profile: profile).firstShortfallYear)
+        profile.country = .spain
+        let spain = ProjectionEngine.project(profile: profile)
+        XCTAssertNil(spain.firstShortfallYear)
+        XCTAssertNil(spain.yearsUntilMoneyRunsOut)
+    }
 }

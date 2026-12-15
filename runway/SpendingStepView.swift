@@ -77,7 +77,7 @@ struct SpendingStepView: View {
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(expense.monthlyAmount, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    Text(expense.monthlyAmount, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                         .foregroundStyle(OttyTheme.textSecondary)
                 }
                 .ottyCard()
@@ -104,7 +104,7 @@ struct SpendingStepView: View {
                 Text("Total spending").ottyEyebrow()
                 HStack(alignment: .firstTextBaseline, spacing: 24) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(viewModel.profile.spending.currentAnnualSpending / 12, format: .currency(code: "USD").precision(.fractionLength(0)))
+                        Text(viewModel.profile.spending.currentAnnualSpending / 12, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.system(size: 26, weight: .bold, design: .serif))
                             .foregroundStyle(OttyTheme.numberAccent)
                         Text("per month")
@@ -112,7 +112,7 @@ struct SpendingStepView: View {
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(viewModel.profile.spending.currentAnnualSpending, format: .currency(code: "USD").precision(.fractionLength(0)))
+                        Text(viewModel.profile.spending.currentAnnualSpending, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.system(size: 26, weight: .bold, design: .serif))
                             .foregroundStyle(OttyTheme.numberAccent)
                         Text("per year")

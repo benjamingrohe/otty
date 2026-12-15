@@ -145,7 +145,8 @@ nonisolated enum OttyPersonas {
         p.goal.goalType = .leaveInheritance
         p.goal.inheritanceAmount = 200_000
         p.goal.retirementIntent = .asSoonAsPossible
-        p.incomeTaxSettings.applyIncomeTax = false  // he enters net pay; US brackets don't apply to him
+        p.incomeTaxSettings.applyIncomeTax = false  // he enters net pay
+        p.country = .spain
         return p
     }
 

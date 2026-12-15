@@ -306,7 +306,7 @@ struct WhatIfExplorerView: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if let amount = value.as(Double.self) {
-                        Text(amount, format: .currency(code: "USD").notation(.compactName))
+                        Text(amount, format: .currency(code: AppCurrency.code).notation(.compactName))
                     }
                 }
             }
@@ -366,7 +366,7 @@ struct WhatIfExplorerView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Current plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(viewModel.result.endingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    Text(viewModel.result.endingBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.textPrimary)
                 }
@@ -376,7 +376,7 @@ struct WhatIfExplorerView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("What if").font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(whatIfResult.endingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    Text(whatIfResult.endingBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.numberAccent)
                 }
@@ -385,7 +385,7 @@ struct WhatIfExplorerView: View {
             if hasChanges && abs(balanceDelta) > 1 {
                 HStack(spacing: 4) {
                     Image(systemName: balanceDelta >= 0 ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                    Text("\(balanceDelta >= 0 ? "+" : "-")\(abs(balanceDelta), format: .currency(code: "USD").precision(.fractionLength(0))) vs. your current plan")
+                    Text("\(balanceDelta >= 0 ? "+" : "-")\(abs(balanceDelta), format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) vs. your current plan")
                 }
                 .font(.caption.bold())
                 .foregroundStyle(balanceDelta >= 0 ? OttyTheme.primary : OttyTheme.warning)
@@ -430,7 +430,7 @@ struct WhatIfExplorerView: View {
     private var spendingControl: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(whatIfMonthlySpending, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(whatIfMonthlySpending, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 22, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.numberAccent)
                 Text("/mo")
@@ -450,7 +450,7 @@ struct WhatIfExplorerView: View {
                 }
             )
             .tint(OttyTheme.primary)
-            Text("Your current baseline is \(viewModel.profile.spending.variableMonthlySpending, format: .currency(code: "USD").precision(.fractionLength(0)))/mo.")
+            Text("Your current baseline is \(viewModel.profile.spending.variableMonthlySpending, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo.")
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
         }

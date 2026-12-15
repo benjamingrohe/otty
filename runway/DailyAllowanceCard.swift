@@ -35,7 +35,7 @@ struct DailyAllowanceCard: View {
             Text("Daily allowance").ottyEyebrow()
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(dailyAllowance, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(dailyAllowance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 30, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.numberAccent)
                 Text("/ day")
@@ -46,14 +46,14 @@ struct DailyAllowanceCard: View {
             if dailyStretch > 0.5 {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.up.right")
-                    Text("+\(dailyStretch, format: .currency(code: "USD").precision(.fractionLength(0))) stretch available")
+                    Text("+\(dailyStretch, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) stretch available")
                 }
                 .font(.subheadline.bold())
                 .foregroundStyle(OttyTheme.primary)
             } else if dailyStretch < -0.5 {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.down.right")
-                    Text("\(dailyStretch, format: .currency(code: "USD").precision(.fractionLength(0))) tighter than baseline")
+                    Text("\(dailyStretch, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) tighter than baseline")
                 }
                 .font(.subheadline.bold())
                 .foregroundStyle(OttyTheme.warning)

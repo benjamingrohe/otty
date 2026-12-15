@@ -173,8 +173,8 @@ struct MonthlyCheckInView: View {
                 .multilineTextAlignment(.center)
 
             VStack(spacing: 2) {
-                Text("Fixed costs this month: \(viewModel.currentMonthlyFixedTotal, format: .currency(code: "USD").precision(.fractionLength(0)))")
-                Text("Total: \(viewModel.currentMonthlyFixedTotal + variableSpendingEntry, format: .currency(code: "USD").precision(.fractionLength(0))) · Budget: \(viewModel.monthlyBudget, format: .currency(code: "USD").precision(.fractionLength(0)))/mo")
+                Text("Fixed costs this month: \(viewModel.currentMonthlyFixedTotal, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))")
+                Text("Total: \(viewModel.currentMonthlyFixedTotal + variableSpendingEntry, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) · Budget: \(viewModel.monthlyBudget, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo")
             }
             .font(.caption)
             .foregroundStyle(OttyTheme.textSecondary)
@@ -214,7 +214,7 @@ struct MonthlyCheckInView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(OttyTheme.textPrimary)
                                 Spacer()
-                                Text(asset.balance, format: .currency(code: "USD").precision(.fractionLength(0)))
+                                Text(asset.balance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                     .font(.subheadline)
                                     .foregroundStyle(OttyTheme.textSecondary)
                                 Button {
@@ -257,7 +257,7 @@ struct MonthlyCheckInView: View {
                                 .ottyPillField()
 
                                 if (deltaMagnitudes[asset.id] ?? 0) != 0 {
-                                    Text(newBalance(for: asset), format: .currency(code: "USD").precision(.fractionLength(0)))
+                                    Text(newBalance(for: asset), format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                         .font(.caption)
                                         .foregroundStyle(OttyTheme.numberAccent)
                                         .lineLimit(1)
@@ -328,7 +328,7 @@ struct MonthlyCheckInView: View {
     }
 
     private func formattedMilestone(_ value: Double) -> String {
-        value.formatted(.currency(code: "USD").notation(.compactName))
+        value.formatted(.currency(code: AppCurrency.code).notation(.compactName))
     }
 
     /// The status recorded at the PREVIOUS check-in — projectionHistory already
@@ -444,7 +444,7 @@ struct MonthlyCheckInView: View {
 
             VStack(spacing: 6) {
                 Text("Projected balance").ottyEyebrow()
-                Text(displayedBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(displayedBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 34, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.numberAccent)
                     .contentTransition(.numericText())
@@ -456,7 +456,7 @@ struct MonthlyCheckInView: View {
                     HStack(spacing: 4) {
                         Image(systemName: balanceDelta >= 0 ? "arrow.up.right" : "arrow.down.right")
                             .font(.caption.bold())
-                        Text("\(balanceDelta >= 0 ? "+" : "-")\(abs(balanceDelta), format: .currency(code: "USD").precision(.fractionLength(0))) since last check-in")
+                        Text("\(balanceDelta >= 0 ? "+" : "-")\(abs(balanceDelta), format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) since last check-in")
                             .font(.caption.bold())
                     }
                     .foregroundStyle(balanceDelta >= 0 ? OttyTheme.primary : OttyTheme.warning)

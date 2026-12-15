@@ -78,14 +78,14 @@ struct CheckInHistoryView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Spending").ottyEyebrow()
-                                Text(spendingAmount, format: .currency(code: "USD").precision(.fractionLength(0)))
+                                Text(spendingAmount, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                     .font(.subheadline.bold())
                                     .foregroundStyle(OttyTheme.numberAccent)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text("Balance").ottyEyebrow()
-                                Text(snapshot.totalAssetValue, format: .currency(code: "USD").precision(.fractionLength(0)))
+                                Text(snapshot.totalAssetValue, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                     .font(.subheadline.bold())
                                     .foregroundStyle(OttyTheme.textPrimary)
                             }

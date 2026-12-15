@@ -147,6 +147,11 @@ nonisolated enum AssetCategory: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// What the person sees: the retirement account takes the country's own name.
+    func displayName(in country: Country) -> String {
+        self == .retirement401k ? country.retirementAccountName : rawValue
+    }
+
     var defaultGrowthRate: Double {
         switch self {
         case .savings: return 0.02
@@ -520,6 +525,8 @@ nonisolated struct FinancialProfile: Codable {
     var incomeTaxSettings: IncomeTaxSettings = IncomeTaxSettings()
     var savedLifeScenarios: [LifeScenario] = []
     var lifeEventsPlan: LifeEventsPlan = LifeEventsPlan()
+    /// Where the person lives: currency, tax and pension rules. Older saves load as United States.
+    var country: Country = .unitedStates
 
     var totalAssets: Double {
         assets.reduce(0) { $0 + $1.balance }
@@ -565,7 +572,7 @@ nonisolated struct FinancialProfile: Codable {
     // field added to this struct MUST be added here too, using the same
     // decodeIfPresent pattern, or this will happen again.
     enum CodingKeys: String, CodingKey {
-        case household, assets, incomeSources, spending, goal, liquiditySettings, incomeTaxSettings, savedLifeScenarios, lifeEventsPlan
+        case household, assets, incomeSources, spending, goal, liquiditySettings, incomeTaxSettings, savedLifeScenarios, lifeEventsPlan, country
     }
 
     init(from decoder: Decoder) throws {
@@ -579,6 +586,7 @@ nonisolated struct FinancialProfile: Codable {
         incomeTaxSettings = try container.decodeIfPresent(IncomeTaxSettings.self, forKey: .incomeTaxSettings) ?? IncomeTaxSettings()
         savedLifeScenarios = try container.decodeIfPresent([LifeScenario].self, forKey: .savedLifeScenarios) ?? []
         lifeEventsPlan = try container.decodeIfPresent(LifeEventsPlan.self, forKey: .lifeEventsPlan) ?? LifeEventsPlan()
+        country = (try? container.decodeIfPresent(Country.self, forKey: .country)) ?? .unitedStates
     }
 }
 

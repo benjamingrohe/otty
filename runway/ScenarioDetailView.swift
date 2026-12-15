@@ -350,7 +350,7 @@ struct ScenarioDetailView: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if let amount = value.as(Double.self) {
-                        Text(amount, format: .currency(code: "USD").notation(.compactName))
+                        Text(amount, format: .currency(code: AppCurrency.code).notation(.compactName))
                     }
                 }
             }
@@ -415,19 +415,19 @@ struct ScenarioDetailView: View {
                     .foregroundStyle(OttyTheme.textSecondary)
                 HStack(spacing: 10) {
                     VStack(spacing: 1) {
-                        Text(selectedBaseYear?.endingBalance ?? 0, format: .currency(code: "USD").precision(.fractionLength(0)))
+                        Text(selectedBaseYear?.endingBalance ?? 0, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.system(size: 12, weight: .bold, design: .serif))
                             .foregroundStyle(.black)
-                        Text(baseAdjusted, format: .currency(code: "USD").precision(.fractionLength(0)))
+                        Text(baseAdjusted, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.caption)
                             .foregroundStyle(baseAdjusted < 0 ? OttyTheme.warning : OttyTheme.textSecondary)
                     }
                     Divider().frame(height: 24)
                     VStack(spacing: 1) {
-                        Text(selectedScenarioYear?.endingBalance ?? 0, format: .currency(code: "USD").precision(.fractionLength(0)))
+                        Text(selectedScenarioYear?.endingBalance ?? 0, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.system(size: 12, weight: .bold, design: .serif))
                             .foregroundStyle(OttyTheme.numberAccent)
-                        Text(scenarioAdjusted, format: .currency(code: "USD").precision(.fractionLength(0)))
+                        Text(scenarioAdjusted, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.caption)
                             .foregroundStyle(scenarioAdjusted < 0 ? OttyTheme.warning : OttyTheme.numberAccent)
                     }
@@ -467,7 +467,7 @@ struct ScenarioDetailView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(baseAdjusted, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    Text(baseAdjusted, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(baseAdjusted < 0 ? OttyTheme.warning : OttyTheme.textPrimary)
                 }
@@ -477,7 +477,7 @@ struct ScenarioDetailView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(scenario.name).font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(scenarioAdjusted, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    Text(scenarioAdjusted, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(scenarioAdjusted < 0 ? OttyTheme.warning : OttyTheme.numberAccent)
                 }
@@ -485,7 +485,7 @@ struct ScenarioDetailView: View {
             if abs(balanceDelta) > 1 {
                 HStack(spacing: 4) {
                     Image(systemName: balanceDelta >= 0 ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                    Text("\(balanceDelta >= 0 ? "+" : "-")\(abs(balanceDelta), format: .currency(code: "USD").precision(.fractionLength(0))) vs. your current plan")
+                    Text("\(balanceDelta >= 0 ? "+" : "-")\(abs(balanceDelta), format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) vs. your current plan")
                 }
                 .font(.caption.bold())
                 .foregroundStyle(balanceDelta >= 0 ? OttyTheme.primary : OttyTheme.warning)
@@ -526,14 +526,14 @@ struct ScenarioDetailView: View {
         }
         for (id, amount) in scenario.incomeSourceOverrides {
             if let source = viewModel.profile.incomeSources.first(where: { $0.id == id }) {
-                lines.append("\(source.name) becomes \(amount.formatted(.currency(code: "USD").precision(.fractionLength(0))))/yr")
+                lines.append("\(source.name) becomes \(amount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/yr")
             }
         }
         for source in scenario.newIncomeSources {
-            lines.append("New income: \(source.label) (\(source.annualAmount.formatted(.currency(code: "USD").precision(.fractionLength(0))))/yr)")
+            lines.append("New income: \(source.label) (\(source.annualAmount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/yr)")
         }
         if let spending = scenario.newMonthlyVariableSpending {
-            lines.append("Variable spending becomes \(spending.formatted(.currency(code: "USD").precision(.fractionLength(0))))/mo")
+            lines.append("Variable spending becomes \(spending.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/mo")
         }
         for id in scenario.removedFixedExpenseIDs {
             if let expense = viewModel.profile.spending.fixedExpenses.first(where: { $0.id == id }) {
@@ -542,7 +542,7 @@ struct ScenarioDetailView: View {
         }
         for (id, amount) in scenario.fixedExpenseOverrides {
             if let expense = viewModel.profile.spending.fixedExpenses.first(where: { $0.id == id }) {
-                lines.append("\(expense.name) becomes \(amount.formatted(.currency(code: "USD").precision(.fractionLength(0))))/mo")
+                lines.append("\(expense.name) becomes \(amount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/mo")
             }
         }
         return lines

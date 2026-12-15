@@ -218,7 +218,11 @@ nonisolated struct HomeAnalysis {
 
 @Observable
 class ProfileViewModel {
-    var profile: FinancialProfile = FinancialProfile()
+    var profile: FinancialProfile = FinancialProfile() {
+        didSet {
+            if profile.country != AppCurrency.country { AppCurrency.country = profile.country }
+        }
+    }
     var hasCompletedOnboarding: Bool = false
 
     // One record per calendar month. The "current month" figure shown/edited

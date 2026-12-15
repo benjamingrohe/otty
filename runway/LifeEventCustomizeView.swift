@@ -336,7 +336,7 @@ struct LifeEventCustomizeView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(OttyTheme.textSecondary)
             }
-            Text("Currently \(currentValue.formatted(.currency(code: "USD").precision(.fractionLength(0))))/mo")
+            Text("Currently \(currentValue.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))/mo")
                 .font(.system(size: 12))
                 .foregroundStyle(OttyTheme.textSecondary)
         }

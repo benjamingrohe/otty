@@ -48,7 +48,7 @@ struct ProjectionHistoryDebugView: View {
                             HStack {
                                 Text("Projected ending balance")
                                 Spacer()
-                                Text(snapshot.projectedEndingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
+                                Text(snapshot.projectedEndingBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                     .foregroundStyle(.secondary)
                             }
                             .font(.subheadline)
@@ -56,7 +56,7 @@ struct ProjectionHistoryDebugView: View {
                             HStack {
                                 Text("Total assets at check-in")
                                 Spacer()
-                                Text(snapshot.totalAssetValue, format: .currency(code: "USD").precision(.fractionLength(0)))
+                                Text(snapshot.totalAssetValue, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                     .foregroundStyle(.secondary)
                             }
                             .font(.subheadline)

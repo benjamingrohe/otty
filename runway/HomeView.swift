@@ -447,7 +447,7 @@ struct PremiumStatusCard: View {
 
     private var goalText: String {
         goal.goalType == .leaveInheritance
-            ? "Leave \(goal.inheritanceAmount.formatted(.currency(code: "USD").precision(.fractionLength(0))))"
+            ? "Leave \(goal.inheritanceAmount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))"
             : "Spend it all"
     }
 
@@ -665,7 +665,7 @@ struct PremiumStatusCard: View {
                 Text("Starting balance (age \(summary.retirementAge ?? summary.currentAge))")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
-                Text(displayedBalance ?? summary.startingBalanceAtRetirement, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(displayedBalance ?? summary.startingBalanceAtRetirement, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 17, weight: .bold, design: .serif))
                     .foregroundStyle(.white)
                     .contentTransition(.numericText())
@@ -674,7 +674,7 @@ struct PremiumStatusCard: View {
                 Text("At age \(summary.lifeExpectancyAge)")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
-                Text(summary.balanceAtLifeExpectancy, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(summary.balanceAtLifeExpectancy, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 17, weight: .bold, design: .serif))
                     .foregroundStyle(.white)
             }
@@ -805,7 +805,7 @@ struct SpendingRoomCard: View {
             Text("This month's variable spending plan").ottyEyebrow()
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(currentFlexibleMonthlySpending, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(currentFlexibleMonthlySpending, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 30, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.numberAccent)
                 Text("/mo")
@@ -817,7 +817,7 @@ struct SpendingRoomCard: View {
                 Text("≈")
                     .font(.subheadline)
                     .foregroundStyle(OttyTheme.textSecondary)
-                Text(dailyBaseline, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(dailyBaseline, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 17, weight: .semibold, design: .serif))
                     .foregroundStyle(OttyTheme.textPrimary)
                 Text("/day")
@@ -828,7 +828,7 @@ struct SpendingRoomCard: View {
             // Mirrors the "Total: X · Budget: Y" line on Last Month's card
             // (and the check-in flow's own wording) — same phrasing in all
             // three places so the connection between them is immediate.
-            Text("Total: \(projectedTotal, format: .currency(code: "USD").precision(.fractionLength(0)))/mo (projected)")
+            Text("Total: \(projectedTotal, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo (projected)")
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
 
@@ -839,7 +839,7 @@ struct SpendingRoomCard: View {
                 Image(systemName: isOnTarget ? "checkmark.circle.fill" : (isHeadroom ? "arrow.up.circle.fill" : "arrow.down.circle.fill"))
                 Text(isOnTarget
                      ? "Right on target"
-                     : "\(isHeadroom ? "+" : "-")\(abs(monthlyAdjustment), format: .currency(code: "USD").precision(.fractionLength(0)))/mo \(isHeadroom ? "extra room" : "cut needed")")
+                     : "\(isHeadroom ? "+" : "-")\(abs(monthlyAdjustment), format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo \(isHeadroom ? "extra room" : "cut needed")")
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(badgeColor)
@@ -1035,7 +1035,7 @@ struct LastMonthSpendingRecapCard: View {
             Text("Last month's variable spending").ottyEyebrow()
 
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(variablePortion, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(variablePortion, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 26, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.numberAccent)
                 Text("in \(lastMonth.displayLabel)")
@@ -1046,14 +1046,14 @@ struct LastMonthSpendingRecapCard: View {
             // Same phrasing as the check-in flow's own "Total: X · Budget: Y"
             // line and This Month's card — consistent wording across all
             // three so the connection between them is immediate.
-            Text("Total: \(lastMonth.amount, format: .currency(code: "USD").precision(.fractionLength(0))) · Budget: \(monthlyBudget, format: .currency(code: "USD").precision(.fractionLength(0)))/mo")
+            Text("Total: \(lastMonth.amount, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) · Budget: \(monthlyBudget, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo")
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
 
             if isOver || isUnder {
                 HStack(spacing: 6) {
                     Image(systemName: isOver ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                    Text("\(abs(diff), format: .currency(code: "USD").precision(.fractionLength(0))) \(isOver ? "over" : "under") your \(monthlyBudget, format: .currency(code: "USD").precision(.fractionLength(0)))/mo budget")
+                    Text("\(abs(diff), format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) \(isOver ? "over" : "under") your \(monthlyBudget, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo budget")
                 }
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(badgeColor)
@@ -1172,7 +1172,7 @@ struct MonthlyHistoryCard: View {
                     .padding(.top, 12)
 
                 if let average = averageMonthlySpending {
-                    Text("Avg \(average.value, format: .currency(code: "USD").precision(.fractionLength(0)))/mo across \(average.monthCount) months")
+                    Text("Avg \(average.value, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo across \(average.monthCount) months")
                         .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                         .padding(.horizontal, 16)
@@ -1210,12 +1210,12 @@ struct MonthlyHistoryCard: View {
             VStack(alignment: .trailing, spacing: 2) {
                 if let spending = entry.spending {
                     let diff = spending - monthlyBudget
-                    Text("\(spending, format: .currency(code: "USD").precision(.fractionLength(0))) spent")
+                    Text("\(spending, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) spent")
                         .font(.caption)
                         .foregroundStyle(diff <= 0 ? OttyTheme.primary : OttyTheme.warning)
                 }
                 if let balance = entry.balance {
-                    Text("\(balance, format: .currency(code: "USD").precision(.fractionLength(0))) balance")
+                    Text("\(balance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) balance")
                         .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                 }
@@ -1277,12 +1277,12 @@ struct MonthlyHistoryCard: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     if let avgSpending {
-                        Text("Avg \(avgSpending, format: .currency(code: "USD").precision(.fractionLength(0)))/mo")
+                        Text("Avg \(avgSpending, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo")
                             .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
                     if let yearEndBalance {
-                        Text("Ended at \(yearEndBalance, format: .currency(code: "USD").precision(.fractionLength(0)))")
+                        Text("Ended at \(yearEndBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))")
                             .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }

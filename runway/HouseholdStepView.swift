@@ -8,6 +8,9 @@ struct HouseholdStepView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 16) {
+                    CountryPicker(viewModel: viewModel)
+                        .ottyCard()
+
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Household").ottyEyebrow()
                         OttySegmentedToggle(
