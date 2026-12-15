@@ -399,8 +399,8 @@ struct TrajectoryCard: View {
     let viewModel: ProfileViewModel
 
     var body: some View {
-        Button {
-            viewModel.pendingTabSelection = 1
+        NavigationLink {
+            TrajectoryDetailView(result: result, currentYear: currentYear, profile: profile, viewModel: viewModel)
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -730,18 +730,6 @@ struct TrajectoryDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Insights")
-                    .font(OttyTheme.headline(28))
-                    .foregroundStyle(OttyTheme.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                AddressTheGapSection(
-                    viewModel: viewModel,
-                    summaryTip: PlanTipsEngine.summaryTip(profile: profile, result: result, currentYear: currentYear),
-                    gapDetails: PlanTipsEngine.gapDetails(result: result, currentYear: currentYear),
-                    detailedTips: PlanTipsEngine.detailedTips(profile: profile, result: result, currentYear: currentYear)
-                )
-
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Detail balance").ottyEyebrow()
                     CategoryLegend(categories: categoriesPresent, totalColor: totalLineColor)
@@ -790,23 +778,13 @@ struct TrajectoryDetailView: View {
                 )
                 #endif
 
-                lifeScenariosSection
-
-                NavigationLink {
-                    AffordabilityCheckView(viewModel: viewModel)
-                } label: {
-                    PremiumLaunchLabel(
-                        title: "Can I afford this?",
-                        subtitle: "Check before you decide",
-                        systemImage: "questionmark.circle"
-                    )
-                }
             }
             .padding(24)
             .animation(.easeOut(duration: 0.15), value: selectedYearIndex)
         }
         .ottyBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle("Balance over time")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $scenarioWizardContext) { context in
             ScenarioWizardView(viewModel: viewModel, context: context) { newScenario in
                 scenarioWizardContext = nil

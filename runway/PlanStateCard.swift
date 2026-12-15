@@ -125,7 +125,8 @@ struct PlanStateCard: View {
         }
     }
 
-    private var headline: String {
+    /// Also used on the Explore tab's plan banner.
+    var headline: String {
         switch summary.state {
         case .comfortable, .bridgeableGap: return stopHeadline
         case .tight:

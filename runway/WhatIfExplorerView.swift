@@ -13,6 +13,8 @@ struct WhatIfExplorerView: View {
     @State private var spendingAdjustmentPercent: Double = 0
     @State private var ssClaimingAges: [UUID: SocialSecurityClaimingAge] = [:]
     @State private var realEstateSaleYears: [UUID: Double] = [:]
+    /// nil = stop when the plan says (work income ends as entered).
+    @State private var stopAge: Double? = nil
     @State private var whatIfResult: ProjectionResult
 
     init(viewModel: ProfileViewModel) {
@@ -33,7 +35,21 @@ struct WhatIfExplorerView: View {
     }
 
     private var hasChanges: Bool {
-        spendingAdjustmentPercent != 0 || !ssClaimingAges.isEmpty || !realEstateSaleYears.isEmpty
+        spendingAdjustmentPercent != 0 || !ssClaimingAges.isEmpty || !realEstateSaleYears.isEmpty || stopAge != nil
+    }
+
+    /// The first person's work income that stopping would end (what the stop-age lever moves).
+    private var workIncome: [IncomeSource] {
+        let firstID = viewModel.profile.household.people.first?.id
+        return viewModel.profile.incomeSources.filter {
+            $0.incomeType == .general && !$0.continuesAfterRetirement && ($0.ownerID == nil || $0.ownerID == firstID)
+        }
+    }
+
+    private var plannedStopAge: Int {
+        let range = viewModel.profile.household.retirementAgeRange
+        let ends = workIncome.compactMap(\.endAge)
+        return min(max(ends.max() ?? viewModel.profile.goal.statedTargetAge ?? 65, range.lowerBound), range.upperBound)
     }
 
     var body: some View {
@@ -51,6 +67,14 @@ struct WhatIfExplorerView: View {
                 legendRow
 
                 outcomeSummary
+
+                if !workIncome.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("When you stop working").ottyEyebrow()
+                        stopAgeControl
+                    }
+                    .ottyCard()
+                }
 
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Variable spending").ottyEyebrow()
@@ -84,6 +108,7 @@ struct WhatIfExplorerView: View {
                             spendingAdjustmentPercent = 0
                             ssClaimingAges = [:]
                             realEstateSaleYears = [:]
+                            stopAge = nil
                         }
                         recompute()
                     } label: {
@@ -431,6 +456,38 @@ struct WhatIfExplorerView: View {
         }
     }
 
+    // MARK: - Stop-age lever
+
+    private var stopAgeControl: some View {
+        let range = viewModel.profile.household.retirementAgeRange
+        let value = Int(stopAge ?? Double(plannedStopAge))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Stop at \(value)")
+                    .font(.system(size: 22, weight: .bold, design: .serif))
+                    .foregroundStyle(OttyTheme.numberAccent)
+                Spacer()
+                if value != plannedStopAge {
+                    Text(value > plannedStopAge ? "\(value - plannedStopAge) years later" : "\(plannedStopAge - value) years earlier")
+                        .font(.caption.bold())
+                        .foregroundStyle(OttyTheme.textSecondary)
+                }
+            }
+            Slider(
+                value: Binding(get: { stopAge ?? Double(plannedStopAge) }, set: { stopAge = $0 }),
+                in: Double(range.lowerBound)...Double(max(range.upperBound, range.lowerBound + 1)),
+                step: 1,
+                onEditingChanged: { editing in
+                    if !editing { recompute() }
+                }
+            )
+            .tint(OttyTheme.primary)
+            Text("Your plan has your work income ending at \(plannedStopAge).")
+                .font(.caption)
+                .foregroundStyle(OttyTheme.textSecondary)
+        }
+    }
+
     // MARK: - Social Security lever
 
     private func ssClaimingAgeControl(for source: IncomeSource) -> some View {
@@ -488,6 +545,9 @@ struct WhatIfExplorerView: View {
 
     private func buildWhatIfProfile() -> FinancialProfile {
         var profile = viewModel.profile
+        if let stopAge {
+            profile = ProjectionEngine.profile(profile, retiringAt: Int(stopAge))
+        }
 
         let multiplier = 1 + spendingAdjustmentPercent / 100
         profile.spending.variableMonthlySpending = max(viewModel.profile.spending.variableMonthlySpending * multiplier, 0)

@@ -10,16 +10,18 @@ struct MainTabView: View {
                 .tabItem { Label("Home", systemImage: "house.fill") }
                 .tag(0)
 
-            InsightsView(viewModel: viewModel)
-                .tabItem { Label("Insights", systemImage: "chart.bar.fill") }
+            // Home: how am I doing? Plan: what do I expect to happen? Explore: what if…?
+            // Me: what does the plan run on?
+            LifeEventsView(viewModel: viewModel)
+                .tabItem { Label("Plan", systemImage: "calendar") }
                 .tag(1)
 
-            ProfileView(viewModel: viewModel)
-                .tabItem { Label("Profile", systemImage: "person.fill") }
+            ExploreView(viewModel: viewModel)
+                .tabItem { Label("Explore", systemImage: "sparkles") }
                 .tag(2)
 
-            LifeEventsView(viewModel: viewModel)
-                .tabItem { Label("Life events", systemImage: "calendar.badge.clock") }
+            ProfileView(viewModel: viewModel)
+                .tabItem { Label("Me", systemImage: "person.fill") }
                 .tag(3)
         }
         .tint(OttyTheme.primary)
