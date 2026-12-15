@@ -42,10 +42,10 @@ nonisolated struct ScenarioRunner {
         // fresh — its own yearIndex starts at 0 again here, representing the
         // scenario's first year.
         var duringProfile = seeded(profile, from: seedYear, elapsedYears: startOffset)
-        applyScenarioChanges(to: &duringProfile, scenario: scenario)
+        applyScenarioChanges(to: &duringProfile, scenario: scenario, elapsedYears: startOffset)
 
         let duringStartYear = currentCalendarYear + startOffset
-        let duringResult = ProjectionEngine.project(profile: duringProfile, simulationStartYear: duringStartYear)
+        let duringResult = ProjectionEngine.project(profile: duringProfile, simulationStartYear: duringStartYear, inflationYearsAlreadyApplied: startOffset)
 
         let scenarioDuration = scenario.endYear.map { max($0 - scenario.startYear, 0) }
 
@@ -63,7 +63,7 @@ nonisolated struct ScenarioRunner {
             if let endSeedYear = duringResult.yearByYear.first(where: { $0.yearIndex == duration }) {
                 let afterProfile = seeded(profile, from: endSeedYear, elapsedYears: startOffset + duration)
                 let afterStartYear = currentCalendarYear + startOffset + duration
-                let afterResult = ProjectionEngine.project(profile: afterProfile, simulationStartYear: afterStartYear)
+                let afterResult = ProjectionEngine.project(profile: afterProfile, simulationStartYear: afterStartYear, inflationYearsAlreadyApplied: startOffset + duration)
                 afterYears = afterResult.yearByYear.map { offsetYear($0, by: startOffset + duration) }
             }
         } else {
@@ -84,29 +84,32 @@ nonisolated struct ScenarioRunner {
     /// replacing the variable spending baseline, and adding any brand new
     /// income streams. All in-place on the passed-in profile, which the
     /// caller has already seeded with the right starting balances and ages.
-    private static func applyScenarioChanges(to profile: inout FinancialProfile, scenario: LifeScenario) {
+    /// The scenario's amounts are in today's money; `elapsedYears` brings them up to the segment's start,
+    /// the same as `seeded` does for the plan's own amounts.
+    private static func applyScenarioChanges(to profile: inout FinancialProfile, scenario: LifeScenario, elapsedYears: Int) {
+        let inflationFactor = pow(1 + profile.spending.annualInflationRate, Double(elapsedYears))
         profile.spending.fixedExpenses.removeAll { scenario.removedFixedExpenseIDs.contains($0.id) }
         for idx in profile.spending.fixedExpenses.indices {
             if let override = scenario.fixedExpenseOverrides[profile.spending.fixedExpenses[idx].id] {
-                profile.spending.fixedExpenses[idx].monthlyAmount = override
+                profile.spending.fixedExpenses[idx].monthlyAmount = profile.spending.fixedExpenses[idx].inflatesOverTime ? override * inflationFactor : override
             }
         }
 
         profile.incomeSources.removeAll { scenario.removedIncomeSourceIDs.contains($0.id) }
         for idx in profile.incomeSources.indices {
             if let override = scenario.incomeSourceOverrides[profile.incomeSources[idx].id] {
-                profile.incomeSources[idx].annualAmount = override
+                profile.incomeSources[idx].annualAmount = override * inflationFactor
             }
         }
 
         if let newSpending = scenario.newMonthlyVariableSpending {
-            profile.spending.variableMonthlySpending = newSpending
+            profile.spending.variableMonthlySpending = newSpending * inflationFactor
         }
 
         for newSource in scenario.newIncomeSources {
             profile.incomeSources.append(IncomeSource(
                 name: newSource.label,
-                annualAmount: newSource.annualAmount,
+                annualAmount: newSource.annualAmount * inflationFactor,
                 startAge: profile.household.people.first?.currentAge ?? 0,
                 endAge: nil,
                 incomeType: .general
@@ -141,6 +144,10 @@ nonisolated struct ScenarioRunner {
 
         let inflationFactor = pow(1 + result.spending.annualInflationRate, Double(elapsedYears))
         result.spending.variableMonthlySpending *= inflationFactor
+        // Income grows with prices too (see ProjectionEngine), so it is brought forward the same way.
+        for idx in result.incomeSources.indices {
+            result.incomeSources[idx].annualAmount *= inflationFactor
+        }
         for idx in result.spending.fixedExpenses.indices {
             if result.spending.fixedExpenses[idx].inflatesOverTime {
                 result.spending.fixedExpenses[idx].monthlyAmount *= inflationFactor

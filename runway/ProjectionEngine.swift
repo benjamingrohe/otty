@@ -105,7 +105,7 @@ nonisolated enum RunwayStatus: Codable {
 
 nonisolated struct ProjectionEngine {
 
-    static func project(profile: FinancialProfile, earlyAccess401kAssetID: UUID? = nil, earlyAccess401kFromYearIndex: Int? = nil, simulationStartYear: Int? = nil, sweepExcessCheckingToAssetID: UUID? = nil, oneTimeCashEvents: [Int: Double] = [:]) -> ProjectionResult {
+    static func project(profile: FinancialProfile, earlyAccess401kAssetID: UUID? = nil, earlyAccess401kFromYearIndex: Int? = nil, simulationStartYear: Int? = nil, sweepExcessCheckingToAssetID: UUID? = nil, oneTimeCashEvents: [Int: Double] = [:], inflationYearsAlreadyApplied: Int = 0) -> ProjectionResult {
 
         // Tolerance below which a leftover "shortfall" is treated as floating-point
         // rounding noise (from the tax gross-up math), not a genuine shortfall.
@@ -268,6 +268,15 @@ nonisolated struct ProjectionEngine {
             // on the combined taxable total, matching how real progressive
             // tax works — not per-source, which would double-count bracket
             // thresholds across multiple income streams.
+            //
+            // Everything grows with prices: income is entered in today's money and rises with
+            // inflation, the same as spending, and the tax brackets and deduction are indexed too
+            // (taxes are worked out in today's money, then scaled back up). Without this, pay stayed
+            // flat while spending grew 3% a year, which made anyone still working look far worse off.
+            let inflationFactor = pow(1 + profile.spending.annualInflationRate, Double(yearIndex))
+            // Brackets are indexed from today, also when a later run starts from already-inflated
+            // amounts (ScenarioRunner's later segments), so they need the years before this run too.
+            let taxIndex = pow(1 + profile.spending.annualInflationRate, Double(yearIndex + inflationYearsAlreadyApplied))
             var incomeSnapshots: [IncomeYearSnapshot] = []
             var rawOrdinaryIncome: Double = 0
             var rawSocialSecurityIncome: Double = 0
@@ -284,7 +293,7 @@ nonisolated struct ProjectionEngine {
                     let ownerAge = owner.currentAge + yearIndex
                     isActive = ownerAge >= source.startAge && (source.endAge == nil || ownerAge <= source.endAge!)
                     if isActive {
-                        amount = source.annualAmount
+                        amount = source.annualAmount * inflationFactor
                         if source.incomeType == .socialSecurity {
                             rawSocialSecurityIncome += amount
                         } else {
@@ -316,7 +325,7 @@ nonisolated struct ProjectionEngine {
                 let taxableSocialSecurity = rawSocialSecurityIncome * profile.incomeTaxSettings.socialSecurityTaxablePortion
                 let taxableIncome = rawOrdinaryIncome + taxableSocialSecurity
                 ordinaryTaxableBase = taxableIncome
-                incomeTaxThisYear = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: taxableIncome, isMarried: isMarried)
+                incomeTaxThisYear = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: taxableIncome / taxIndex, isMarried: isMarried) * taxIndex
             }
             let totalIncome = rawTotalIncome - incomeTaxThisYear
 
@@ -324,7 +333,6 @@ nonisolated struct ProjectionEngine {
             // if applicable, and dropped once past its end age) plus variable spending
             // (always inflated), scaled by the retirement spending curve phase if enabled.
             let referenceAgeThisYear = (referencePerson?.currentAge ?? household.simulationStartAge) + yearIndex
-            let inflationFactor = pow(1 + profile.spending.annualInflationRate, Double(yearIndex))
 
             var baselineSpendingThisYear: Double = 0
             var fixedExpenseBaselines: [(id: UUID, name: String, amount: Double)] = []
@@ -492,9 +500,10 @@ nonisolated struct ProjectionEngine {
                     let deferredTotal = taxDeferredAssets.reduce(0) { $0 + (interimBalances[$1.id] ?? 0) }
                     guard deferredTotal > 1 else { break }
                     let otherIncome = ordinaryTaxableBase + deferredWithdrawnThisYear
-                    let grossNeeded = TaxCalculator.grossUpForOrdinaryIncomeTax(netNeeded: remainingNetNeeded, isMarried: isMarried, otherTaxableIncome: otherIncome)
+                    // Indexed brackets: work in today's money, then scale back up.
+                    let grossNeeded = TaxCalculator.grossUpForOrdinaryIncomeTax(netNeeded: remainingNetNeeded / taxIndex, isMarried: isMarried, otherTaxableIncome: otherIncome / taxIndex) * taxIndex
                     let grossWithdrawal = min(grossNeeded, deferredTotal)
-                    let tax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: grossWithdrawal, isMarried: isMarried, otherTaxableIncome: otherIncome)
+                    let tax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: grossWithdrawal / taxIndex, isMarried: isMarried, otherTaxableIncome: otherIncome / taxIndex) * taxIndex
 
                     var totalNetReceived: Double = 0
                     for asset in taxDeferredAssets {
