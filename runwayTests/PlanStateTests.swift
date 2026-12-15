@@ -111,4 +111,38 @@ final class PlanStateTests: XCTestCase {
         XCTAssertEqual(PlanStateCalculator.compactMoney(1_240_000), "$1.24M")
         XCTAssertEqual(PlanStateCalculator.compactMoney(9_500), "$9,500")
     }
+
+    // MARK: Home: what-ifs and the stop-age ladder
+
+    func testWhatIfIsShownAsDifferenceFromPlan() {
+        var profile = makeProfile(
+            assets: [Asset(name: "Savings", category: .savings, balance: 1_500_000, annualGrowthRate: 0.03)],
+            monthlySpending: 4000
+        )
+        let start = Calendar.current.component(.year, from: Date()) + 1
+        profile.savedLifeScenarios = [
+            LifeScenario(name: "Spend less", createdDate: Date(), startYear: start, newMonthlyVariableSpending: 3000),
+            LifeScenario(name: "Spend a lot more", createdDate: Date().addingTimeInterval(-60), startYear: start, newMonthlyVariableSpending: 20_000)
+        ]
+        let items = ExploringCalculator.summarize(profile: profile, endAge: 85)
+        XCTAssertEqual(items.map(\.name), ["Spend less", "Spend a lot more"])
+        XCTAssertTrue(items[0].difference.hasSuffix("more left at 85"), items[0].difference)
+        XCTAssertFalse(items[0].isWorse)
+        XCTAssertTrue(items[1].difference.hasPrefix("Money would run out at"), items[1].difference)
+        XCTAssertTrue(items[1].isWorse)
+        XCTAssertEqual(items[0].when, "From \(String(start))")
+    }
+
+    func testLadderIncludesTargetAge() {
+        var profile = makeProfile(
+            age: 50,
+            assets: [Asset(name: "Savings", category: .savings, balance: 2_000_000, annualGrowthRate: 0.03)],
+            incomes: [IncomeSource(name: "Job", annualAmount: 90_000, ownerID: nil, startAge: 50, endAge: 67)],
+            monthlySpending: 4000
+        )
+        let ladder = RetirementLadderCalculator.build(profile: profile, earliestAge: nil, targetAge: 63)
+        XCTAssertNotNil(ladder)
+        XCTAssertEqual(ladder?.rungs.first(where: \.isTarget)?.age, 63)
+        XCTAssertTrue(ladder?.rungs.allSatisfy { $0.leftAtEnd != 0 || $0.verdict == .fails } ?? false)
+    }
 }

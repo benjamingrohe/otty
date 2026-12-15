@@ -5,6 +5,8 @@ struct HomeView: View {
     @State private var showingCheckIn = false
     @State private var showingTimingSheet = false
     @State private var showingPlanDetail = false
+    @State private var showingWhy = false
+    @State private var showingCheckIns = false
 
     private var currentYear: Int {
         Calendar.current.component(.year, from: Date())
@@ -12,31 +14,6 @@ struct HomeView: View {
 
     private var planEndYear: Int {
         currentYear + viewModel.profile.household.totalPlanYears
-    }
-
-    // Combines the status-gated plan summary tip with the spending-pattern
-    // tip (which isn't status-gated) — the pattern tip goes first since a
-    // consistent over/under-spending drift is often the single most
-    // actionable thing to flag, ahead of longer-term plan trouble. The
-    // detailed, option-by-option fixes (real estate timing, 401(k) access,
-    // spending cuts) no longer show here at all — they live in the
-    // dedicated "Address the Gap" Insights section instead.
-    private var combinedTips: [PlanTip] {
-        var tips: [PlanTip] = []
-        if let patternTip = PlanTipsEngine.spendingPatternTip(
-            spendingHistory: viewModel.pastMonthlySpending,
-            monthlyBudget: viewModel.monthlyBudget
-        ) {
-            tips.append(patternTip)
-        }
-        // Calculated off the main thread together with the status card (see
-        // ProfileViewModel.homeAnalysis) — absent for the first moment after launch, then it appears.
-        // The plan-state card now explains the problem itself, so the summary tip only shows
-        // when there's no state yet.
-        if viewModel.homeAnalysis?.planState == nil, let summaryTip = viewModel.homeAnalysis?.summaryTip {
-            tips.append(summaryTip)
-        }
-        return tips
     }
 
     private var greeting: String {
@@ -102,12 +79,13 @@ struct HomeView: View {
                         // The status AND its numbers come from one snapshot (homeAnalysis), so the
                         // card is always internally consistent even while a newer calculation runs.
                         if let plan = viewModel.homeAnalysis?.planState {
-                            // One card, five states: it answers their goal first, or says plainly why not.
+                            // One card, five states: it answers their goal in one sentence. The why is one tap away.
                             PlanStateCard(
                                 summary: plan,
                                 goal: viewModel.profile.goal,
                                 onOpenDetail: { showingPlanDetail = true },
-                                onChangeTarget: { showingTimingSheet = true }
+                                onChangeTarget: { showingTimingSheet = true },
+                                onOpenWhy: { showingWhy = true }
                             )
                         } else if let analysis = viewModel.homeAnalysis {
                             PremiumStatusCard(
@@ -121,35 +99,6 @@ struct HomeView: View {
                             StatusCardPlaceholder()
                         }
 
-
-                        // "Not sure yet": how the plan looks across ages. Tapping one sets it as the target.
-                        if viewModel.profile.goal.retirementIntent == .notSure,
-                           let ladder = viewModel.homeAnalysis?.ladder {
-                            AgeLadderCard(ladder: ladder, showGapNote: viewModel.homeAnalysis?.planState?.gap == nil) { age in
-                                viewModel.profile.goal.retirementIntent = .atAge
-                                viewModel.profile.goal.targetRetirementAge = age
-                                viewModel.save()
-                            }
-                        }
-
-                        // Anyone not working toward a specific age can still set one, any time.
-                        if viewModel.homeAnalysis != nil,
-                           viewModel.profile.goal.retirementIntent != nil,
-                           viewModel.profile.goal.statedTargetAge == nil {
-                            Button { showingTimingSheet = true } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "target")
-                                        .font(.system(size: 13))
-                                    Text("Have an age in mind? Set a target")
-                                        .font(.system(size: 13, weight: .semibold))
-                                }
-                                .foregroundStyle(OttyTheme.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 4)
-                            }
-                            .buttonStyle(.plain)
-                        }
-
                         // Asked once, for people who set up Otty before this question existed.
                         if viewModel.profile.goal.retirementIntent == nil {
                             RetirementTimingPromptCard(
@@ -161,51 +110,32 @@ struct HomeView: View {
                             )
                         }
 
-                        HomeInsightsCarousel(
-                            tips: combinedTips,
-                            profile: viewModel.profile,
-                            assetHistory: viewModel.assetHistory,
-                            showPeerComparison: viewModel.showPeerComparison,
-                            onEnablePeerComparison: { viewModel.showPeerComparison = true; viewModel.save() },
-                            onAddressGap: { viewModel.pendingTabSelection = 1 }
-                        )
-
-                        TrajectoryCard(result: viewModel.result, currentYear: currentYear, profile: viewModel.profile, viewModel: viewModel)
-
-                        // Showing "extra spending room" is misleading for any
-                        // plan that isn't fully on track — it implies slack
-                        // that doesn't actually exist when there's an
-                        // upcoming gap or worse to address instead.
-                        if let analysis = viewModel.homeAnalysis, analysis.status == .green {
-                            SpendingRoomCard(
-                                monthlyAdjustment: analysis.monthlySpendingAdjustment,
-                                currentFlexibleMonthlySpending: viewModel.profile.spending.variableMonthlySpending,
-                                fixedCostsThisMonth: viewModel.currentMonthlyFixedTotal
-                            )
-                        }
-
-                        if let lastMonth = viewModel.pastMonthlySpending.first {
-                            LastMonthSpendingRecapCard(
-                                lastMonth: lastMonth,
-                                monthlyBudget: viewModel.monthlyBudget,
-                                fixedCostsLastMonth: viewModel.currentMonthlyFixedTotal
-                            )
-                        }
-
-                        CheckInTimelineCard(
-                            entries: viewModel.checkInTimeline,
+                        // The monthly check-in is the main thing to do here.
+                        CheckInRow(
+                            monthName: viewModel.monthDisplayName(viewModel.previousMonthKey()),
+                            isDue: viewModel.shouldShowCheckIn,
+                            wasSkipped: viewModel.skippedCheckInMonth == viewModel.previousMonthKey(),
                             streak: viewModel.checkInStreak,
-                            longestStreak: viewModel.longestCheckInStreak,
-                            totalMonthsCheckedIn: viewModel.totalMonthsCheckedIn,
-                            viewModel: viewModel
+                            onStart: { showingCheckIn = true },
+                            onOpenHistory: { showingCheckIns = true }
                         )
 
-                        MonthlyHistoryCard(
-                            spendingRecords: viewModel.pastMonthlySpending,
-                            projectionSnapshots: viewModel.pastProjectionHistory,
-                            monthlyBudget: viewModel.monthlyBudget,
-                            viewModel: viewModel
-                        )
+                        // What-ifs they're weighing, always as a difference from the plan.
+                        if let items = viewModel.homeAnalysis?.exploring, !items.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("You're exploring").ottyEyebrow().padding(.horizontal, 4)
+                                ForEach(items) { item in
+                                    if let scenario = viewModel.profile.savedLifeScenarios.first(where: { $0.id == item.id }) {
+                                        NavigationLink {
+                                            ScenarioDetailView(viewModel: viewModel, scenario: scenario)
+                                        } label: {
+                                            ExploringRow(item: item)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
                     }
                     .padding()
                 }
@@ -227,6 +157,12 @@ struct HomeView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showingWhy) {
+                PlanWhyView(viewModel: viewModel, onOpenDetail: { showingPlanDetail = true })
+            }
+            .navigationDestination(isPresented: $showingCheckIns) {
+                CheckInsView(viewModel: viewModel)
+            }
             // Recalculates the expensive extras off the main thread whenever the plan's data changes
             // (and the first time Home appears). Cancelled and restarted automatically on each change.
             .task(id: viewModel.profileFingerprint) {

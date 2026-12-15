@@ -208,12 +208,12 @@ nonisolated struct HomeAnalysis {
     var retirementSummary: RetirementAgeSummary
     var summaryTip: PlanTip?
     var monthlySpendingAdjustment: Double
-    /// Only set when the person named a specific retirement age.
-    var targetSummary: RetirementTargetSummary?
-    /// For people not working toward a specific age: how the plan looks at a handful of ages.
+    /// How the plan looks at a handful of stop ages (shown on the Why screen). Includes the target, if any.
     var ladder: RetirementLadder?
     /// Which of the five plan states Home shows, with the gap and ways through when there are any.
     var planState: PlanStateSummary?
+    /// Up to two saved what-ifs, each as a difference from the plan.
+    var exploring: [ExploringItem] = []
 }
 
 @Observable
@@ -845,6 +845,7 @@ class ProfileViewModel {
 
         let analysis = await Task.detached(priority: .userInitiated) {
             let summary = RetirementAgeCalculator.summarize(profile: profileSnapshot, result: resultSnapshot, currentYear: year)
+            let plan = PlanStateCalculator.summarize(profile: profileSnapshot, currentYear: year, earliestAge: summary.retirementAge)
             return HomeAnalysis(
                 status: status,
                 retirementSummary: summary,
@@ -853,11 +854,16 @@ class ProfileViewModel {
                 monthlySpendingAdjustment: isGreen
                     ? ProjectionEngine.solveMonthlySpendingAdjustment(for: profileSnapshot)
                     : 0,
-                targetSummary: RetirementTargetCalculator.summarize(profile: profileSnapshot, currentYear: year),
-                ladder: profileSnapshot.goal.retirementIntent == .notSure || profileSnapshot.goal.retirementIntent == .asSoonAsPossible
-                    ? RetirementLadderCalculator.build(profile: profileSnapshot, earliestAge: summary.retirementAge)
-                    : nil,
-                planState: PlanStateCalculator.summarize(profile: profileSnapshot, currentYear: year, earliestAge: summary.retirementAge)
+                ladder: RetirementLadderCalculator.build(
+                    profile: profileSnapshot,
+                    earliestAge: summary.retirementAge,
+                    targetAge: profileSnapshot.goal.statedTargetAge
+                ),
+                planState: plan,
+                exploring: ExploringCalculator.summarize(
+                    profile: profileSnapshot,
+                    endAge: plan.endAge
+                )
             )
         }.value
 

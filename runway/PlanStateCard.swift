@@ -8,6 +8,8 @@ struct PlanStateCard: View {
     let goal: RetirementGoal
     var onOpenDetail: () -> Void = {}
     var onChangeTarget: () -> Void = {}
+    /// Tapping the card opens the Why screen.
+    var onOpenWhy: (() -> Void)? = nil
 
     private typealias Calc = PlanStateCalculator
 
@@ -29,17 +31,6 @@ struct PlanStateCard: View {
                 leftAtEnd
             }
 
-            if let holds = summary.holdsInWeakerMarkets, summary.state == .comfortable || summary.state == .tight {
-                HStack(spacing: 6) {
-                    Image(systemName: holds ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                    Text(holds ? "Holds in weaker markets too"
-                         : summary.weakerMarketsRunOut ? "Would run out if markets grow 2 points slower"
-                         : "Weaker markets would leave a few years short of cash")
-                }
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.white.opacity(0.85))
-            }
-
             if let action = actionText {
                 Button(action: onOpenDetail) {
                     HStack(alignment: .top, spacing: 8) {
@@ -59,6 +50,18 @@ struct PlanStateCard: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            if let onOpenWhy {
+                Button(action: onOpenWhy) {
+                    HStack(spacing: 4) {
+                        Text(whyLabel)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.8))
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,8 +69,9 @@ struct PlanStateCard: View {
             LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 26)
         )
+        .contentShape(RoundedRectangle(cornerRadius: 26))
+        .onTapGesture { onOpenWhy?() }
         .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Parts
@@ -132,7 +136,8 @@ struct PlanStateCard: View {
         }
     }
 
-    private var subline: String {
+    /// Also used as the intro line on the Why screen.
+    var subline: String {
         let cushion = summary.cushionYears ?? 0
         switch summary.state {
         case .comfortable:
@@ -155,6 +160,13 @@ struct PlanStateCard: View {
             let runOutAge = summary.runOutAge ?? summary.endAge
             let early = summary.endAge - runOutAge
             return "In \(String(summary.runOutYear ?? summary.currentYear)), \(early) year\(early == 1 ? "" : "s") before \(summary.endAge)."
+        }
+    }
+
+    private var whyLabel: String {
+        switch summary.state {
+        case .comfortable, .tight, .bridgeableGap: return "Why on track"
+        case .unbridgeableGap, .notSupported: return "See why"
         }
     }
 

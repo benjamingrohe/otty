@@ -22,6 +22,10 @@ nonisolated struct RetirementLadder: Equatable {
         /// The earliest age that works — marked on the ladder.
         let isEarliest: Bool
         var earlierGapAge: Int? = nil
+        /// The age they set as their target.
+        var isTarget: Bool = false
+        /// What's left at the end of the plan when stopping at this age.
+        var leftAtEnd: Double = 0
     }
 
     let rungs: [Rung]
@@ -40,6 +44,7 @@ nonisolated enum RetirementLadderCalculator {
     static func build(
         profile: FinancialProfile,
         earliestAge: Int?,
+        targetAge: Int? = nil,
         oneTimeCashEvents: [Int: Double] = [:]
     ) -> RetirementLadder? {
         let range = profile.household.retirementAgeRange
@@ -47,12 +52,13 @@ nonisolated enum RetirementLadderCalculator {
 
         var ages = Set(milestoneAges.filter { range.contains($0) })
         if let earliestAge, range.contains(earliestAge) { ages.insert(earliestAge) }
+        if let targetAge, range.contains(targetAge) { ages.insert(targetAge) }
         guard !ages.isEmpty else { return nil }
 
         var sorted = ages.sorted()
         // Too many rungs reads as a table, not a glance. Keep the earliest and the ones nearest it.
         if sorted.count > maxRungs {
-            let anchor = earliestAge ?? sorted[0]
+            let anchor = targetAge ?? earliestAge ?? sorted[0]
             sorted = Array(sorted.sorted { abs($0 - anchor) < abs($1 - anchor) }.prefix(maxRungs)).sorted()
         }
 
@@ -73,7 +79,9 @@ nonisolated enum RetirementLadderCalculator {
                 runOutAge: outcome.works ? nil : outcome.runOutAge,
                 firstShortfallAge: outcome.works ? nil : outcome.firstShortfallAge,
                 isEarliest: age == earliestAge,
-                earlierGapAge: outcome.earlierGapAge
+                earlierGapAge: outcome.earlierGapAge,
+                isTarget: age == targetAge,
+                leftAtEnd: outcome.endingBalance
             )
         }
         let earlierGap = rungs.compactMap { $0.earlierGapAge }.min()
