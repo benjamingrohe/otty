@@ -317,4 +317,25 @@ final class ProjectionEngineTests: XCTestCase {
         XCTAssertEqual(60_000 + gross - firstYear.totalTaxPaid, 100_000, accuracy: 5, "after tax, the year's spending is exactly covered")
         XCTAssertEqual(firstYear.unmetShortfall, 0, accuracy: 1)
     }
+
+    /// Pay is entered in today's money and keeps up with prices, like spending does.
+    func testIncomeAndTaxBracketsKeepUpWithPrices() {
+        var profile = FinancialProfile()
+        profile.household.type = .individual
+        let me = Person(name: "Test", currentAge: 40, lifeExpectancy: 85)
+        profile.household.people = [me]
+        profile.assets = [Asset(name: "Savings", category: .savings, balance: 100_000, annualGrowthRate: 0.0)]
+        profile.incomeSources = [IncomeSource(name: "Job", annualAmount: 80_000, ownerID: me.id, startAge: 40, endAge: 60)]
+        profile.spending.variableMonthlySpending = 4000
+        profile.spending.annualInflationRate = 0.03
+
+        let result = ProjectionEngine.project(profile: profile)
+        let first = result.yearByYear[0]
+        let tenth = result.yearByYear[10]
+        let factor = pow(1.03, 10.0)
+        XCTAssertEqual(tenth.incomeSnapshots[0].amount, 80_000 * factor, accuracy: 1)
+        // Indexed brackets: the tax grows by exactly the same factor, so take-home pay keeps its value.
+        XCTAssertEqual(tenth.totalTaxPaid, first.totalTaxPaid * factor, accuracy: 5)
+        XCTAssertEqual(tenth.totalIncome, first.totalIncome * factor, accuracy: 5)
+    }
 }
