@@ -4,6 +4,7 @@ struct HomeView: View {
     @Bindable var viewModel: ProfileViewModel
     @State private var showingCheckIn = false
     @State private var showingTimingSheet = false
+    @State private var showingPlanDetail = false
 
     private var currentYear: Int {
         Calendar.current.component(.year, from: Date())
@@ -30,7 +31,9 @@ struct HomeView: View {
         }
         // Calculated off the main thread together with the status card (see
         // ProfileViewModel.homeAnalysis) — absent for the first moment after launch, then it appears.
-        if let summaryTip = viewModel.homeAnalysis?.summaryTip {
+        // The plan-state card now explains the problem itself, so the summary tip only shows
+        // when there's no state yet.
+        if viewModel.homeAnalysis?.planState == nil, let summaryTip = viewModel.homeAnalysis?.summaryTip {
             tips.append(summaryTip)
         }
         return tips
@@ -98,9 +101,14 @@ struct HomeView: View {
 
                         // The status AND its numbers come from one snapshot (homeAnalysis), so the
                         // card is always internally consistent even while a newer calculation runs.
-                        if let analysis = viewModel.homeAnalysis, let target = analysis.targetSummary {
-                            // They named an age, so the card answers "will I be OK at <age>?".
-                            TargetStatusCard(summary: target) { showingTimingSheet = true }
+                        if let plan = viewModel.homeAnalysis?.planState {
+                            // One card, five states: it answers their goal first, or says plainly why not.
+                            PlanStateCard(
+                                summary: plan,
+                                goal: viewModel.profile.goal,
+                                onOpenDetail: { showingPlanDetail = true },
+                                onChangeTarget: { showingTimingSheet = true }
+                            )
                         } else if let analysis = viewModel.homeAnalysis {
                             PremiumStatusCard(
                                 status: analysis.status,
@@ -113,16 +121,11 @@ struct HomeView: View {
                             StatusCardPlaceholder()
                         }
 
-                        // "As soon as I can": how comfortable the earliest age is.
-                        if viewModel.profile.goal.retirementIntent == .asSoonAsPossible,
-                           let rung = viewModel.homeAnalysis?.ladder?.earliest {
-                            EarliestMarginNote(rung: rung)
-                        }
 
                         // "Not sure yet": how the plan looks across ages. Tapping one sets it as the target.
                         if viewModel.profile.goal.retirementIntent == .notSure,
                            let ladder = viewModel.homeAnalysis?.ladder {
-                            AgeLadderCard(ladder: ladder) { age in
+                            AgeLadderCard(ladder: ladder, showGapNote: viewModel.homeAnalysis?.planState?.gap == nil) { age in
                                 viewModel.profile.goal.retirementIntent = .atAge
                                 viewModel.profile.goal.targetRetirementAge = age
                                 viewModel.save()
@@ -242,6 +245,11 @@ struct HomeView: View {
                 if tapped {
                     NotificationManager.shared.didRequestCheckInFromNotification = false
                     showingCheckIn = true
+                }
+            }
+            .sheet(isPresented: $showingPlanDetail) {
+                if let plan = viewModel.homeAnalysis?.planState {
+                    PlanDetailSheet(summary: plan, viewModel: viewModel)
                 }
             }
             .sheet(isPresented: $showingCheckIn) {

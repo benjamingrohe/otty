@@ -3,12 +3,21 @@ import SwiftUI
 /// "Not sure yet": shows how the plan looks at a handful of ages. Tapping an age makes it the target.
 struct AgeLadderCard: View {
     let ladder: RetirementLadder
+    /// Off when the Home card already explains the gap.
+    var showGapNote: Bool = true
     let onPick: (Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("How your plan looks at different ages").ottyEyebrow()
 
+            // When every age gives the same answer, say it once instead of repeating it per row.
+            if let same = sameAnswerEverywhere {
+                Text(same)
+                    .font(.system(size: 15))
+                    .foregroundStyle(OttyTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
             ForEach(ladder.rungs) { rung in
                 Button { onPick(rung.age) } label: {
                     HStack(spacing: 12) {
@@ -47,11 +56,12 @@ struct AgeLadderCard: View {
 
                 if rung.id != ladder.rungs.last?.id { Divider() }
             }
+            }
 
             // Skip the note when the "gap" is simply the point where every age
             // runs out: the rows already say that, and "separate from when
             // you stop" would be wrong.
-            if let gap = ladder.earlierGapAge,
+            if showGapNote, let gap = ladder.earlierGapAge,
                !ladder.rungs.allSatisfy({ $0.verdict == .fails && ($0.runOutAge ?? Int.max) <= gap }) {
                 Text("Separate from when you stop: your plan has a gap around age \(gap) either way. See \"What you can do\" in Insights.")
                     .font(.system(size: 12))
@@ -81,6 +91,20 @@ struct AgeLadderCard: View {
         case .thin: return OttyTheme.warning
         case .fails: return OttyTheme.textSecondary.opacity(0.6)
         }
+    }
+
+    /// One sentence for the whole ladder when every age gives the same answer.
+    private var sameAnswerEverywhere: String? {
+        let rungs = ladder.rungs
+        guard rungs.count > 1, let first = rungs.first else { return nil }
+        if rungs.allSatisfy({ $0.verdict == .works && ($0.cushionYears ?? 0) > plentyOfSpareYears }) {
+            return "Every age from \(first.age == ladder.currentAge ? "today" : String(first.age)) works, with plenty to spare."
+        }
+        if rungs.allSatisfy({ $0.verdict == .fails && $0.runOutAge != nil && $0.runOutAge == first.runOutAge }),
+           let age = first.runOutAge {
+            return "Whatever age you stop, the money runs out around \(age). Stopping later doesn't change that, so the fix is elsewhere."
+        }
+        return nil
     }
 
     private func detail(_ rung: RetirementLadder.Rung) -> String {

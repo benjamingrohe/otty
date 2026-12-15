@@ -212,6 +212,8 @@ nonisolated struct HomeAnalysis {
     var targetSummary: RetirementTargetSummary?
     /// For people not working toward a specific age: how the plan looks at a handful of ages.
     var ladder: RetirementLadder?
+    /// Which of the five plan states Home shows, with the gap and ways through when there are any.
+    var planState: PlanStateSummary?
 }
 
 @Observable
@@ -804,6 +806,23 @@ class ProfileViewModel {
     @ObservationIgnored private var homeAnalysisInFlight: Int?
     @ObservationIgnored private var homeAnalysisTask: Task<Void, Never>?
 
+    /// Puts a chosen gap bridge into the real plan: the home sale or the early 401(k) draw becomes
+    /// part of the profile, so Home simply shows on track afterwards.
+    func applyBridge(_ kind: Bridge.Kind) {
+        func sell(_ id: UUID, _ year: Int) {
+            if let i = profile.assets.firstIndex(where: { $0.id == id }) { profile.assets[i].plannedSaleYear = year }
+        }
+        func drawEarly(_ id: UUID, _ year: Int) {
+            if let i = profile.assets.firstIndex(where: { $0.id == id }) { profile.assets[i].plannedEarlyAccessYear = year }
+        }
+        switch kind {
+        case .sellHome(let id, let year): sell(id, year)
+        case .early401k(let id, let year): drawEarly(id, year)
+        case .both(let homeID, let k401ID, let year): sell(homeID, year); drawEarly(k401ID, year)
+        }
+        save()
+    }
+
     @MainActor
     func refreshHomeAnalysis() async {
         let fingerprint = profileFingerprint
@@ -837,7 +856,8 @@ class ProfileViewModel {
                 targetSummary: RetirementTargetCalculator.summarize(profile: profileSnapshot, currentYear: year),
                 ladder: profileSnapshot.goal.retirementIntent == .notSure || profileSnapshot.goal.retirementIntent == .asSoonAsPossible
                     ? RetirementLadderCalculator.build(profile: profileSnapshot, earliestAge: summary.retirementAge)
-                    : nil
+                    : nil,
+                planState: PlanStateCalculator.summarize(profile: profileSnapshot, currentYear: year, earliestAge: summary.retirementAge)
             )
         }.value
 
