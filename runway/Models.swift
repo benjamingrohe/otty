@@ -913,6 +913,11 @@ nonisolated struct LifeEvent: Identifiable, Codable, Hashable {
 
     var notes: String = ""
 
+    /// true = "I expect this": part of the person's real plan, so Home, the plan
+    /// state and every projection include it. false = "Just exploring": only
+    /// shown as a what-if. Events saved before this existed load as exploring.
+    var inPlan: Bool = false
+
     init(
         id: UUID = UUID(),
         name: String,
@@ -925,7 +930,8 @@ nonisolated struct LifeEvent: Identifiable, Codable, Hashable {
         monthlyVariableSpendingChange: Double = 0,
         monthlyIncomeChange: Double = 0,
         relatedAssetID: UUID? = nil,
-        notes: String = ""
+        notes: String = "",
+        inPlan: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -939,6 +945,7 @@ nonisolated struct LifeEvent: Identifiable, Codable, Hashable {
         self.monthlyIncomeChange = monthlyIncomeChange
         self.relatedAssetID = relatedAssetID
         self.notes = notes
+        self.inPlan = inPlan
     }
 
     // Same explicit decodeIfPresent pattern as LifeScenario — this struct
@@ -948,7 +955,7 @@ nonisolated struct LifeEvent: Identifiable, Codable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, name, icon, templateType, calendarYear, durationYears
         case oneTimeImpact, monthlyFixedCostChange, monthlyVariableSpendingChange, monthlyIncomeChange
-        case relatedAssetID, notes
+        case relatedAssetID, notes, inPlan
     }
 
     init(from decoder: Decoder) throws {
@@ -965,6 +972,7 @@ nonisolated struct LifeEvent: Identifiable, Codable, Hashable {
         monthlyIncomeChange = try container.decodeIfPresent(Double.self, forKey: .monthlyIncomeChange) ?? 0
         relatedAssetID = try container.decodeIfPresent(UUID.self, forKey: .relatedAssetID)
         notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        inPlan = try container.decodeIfPresent(Bool.self, forKey: .inPlan) ?? false
     }
 }
 
