@@ -180,7 +180,7 @@ private struct SuggestedRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Suggested")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(OttyTheme.warning)
+                    .foregroundStyle(Color(red: 0.549, green: 0.353, blue: 0.118))
                 Text(suggestion.title)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(OttyTheme.textPrimary)
