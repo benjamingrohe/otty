@@ -24,11 +24,18 @@ struct WelcomeView: View {
             .multilineTextAlignment(.center)
             .padding(.top, 8)
 
-            Text("Otty helps you see whether your savings will last as long as you do — and what to do if they won't.")
+            Text("See whether your savings last as long as you do.")
                 .font(.system(size: 16))
                 .foregroundStyle(OttyTheme.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
+
+            VStack(alignment: .leading, spacing: 12) {
+                benefit("A clear answer: on track or not")
+                benefit("One number a month, no spreadsheets")
+                benefit("Try what-ifs without touching your plan")
+            }
+            .padding(.top, 8)
 
             Spacer()
             Spacer()
@@ -53,6 +60,17 @@ struct WelcomeView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ottyBackground()
+    }
+
+    private func benefit(_ text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(OttyTheme.primary)
+            Text(text)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(OttyTheme.textPrimary)
+        }
     }
 
     /// Falls back to a plain SF Symbol if the "OttyMascot" image asset isn't in

@@ -4,7 +4,6 @@ struct ContentView: View {
     @State private var viewModel = ProfileViewModel()
     @State private var isLoading = true
     @State private var hasStartedOnboarding = false
-    @State private var hasSeenBenefits = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -23,13 +22,6 @@ struct ContentView: View {
                 WelcomeView {
                     withAnimation(.easeInOut(duration: 0.4)) {
                         hasStartedOnboarding = true
-                    }
-                }
-                .transition(.opacity)
-            } else if !hasSeenBenefits {
-                OnboardingBenefitsView {
-                    withAnimation(.easeInOut(duration: 0.4)) {
-                        hasSeenBenefits = true
                     }
                 }
                 .transition(.opacity)
