@@ -293,6 +293,23 @@ struct ProfileView: View {
 
                 #if DEBUG
                 NavigationLink {
+                    SamplePersonasView(viewModel: viewModel)
+                } label: {
+                    HStack {
+                        Label("Sample personas (Debug)", systemImage: "person.2")
+                            .foregroundStyle(OttyTheme.textPrimary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(OttyTheme.textSecondary.opacity(0.5))
+                    }
+                }
+                .ottyCard()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
+
+                NavigationLink {
                     DebugProjectionView(viewModel: viewModel)
                 } label: {
                     HStack {
