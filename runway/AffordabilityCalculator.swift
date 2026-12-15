@@ -78,7 +78,7 @@ struct AffordabilityCalculator {
         if profile.incomeTaxSettings.applyIncomeTax {
             let taxableSocialSecurity = rawSocialSecurityIncome * profile.incomeTaxSettings.socialSecurityTaxablePortion
             let taxableIncome = rawOrdinaryIncome + taxableSocialSecurity
-            annualIncomeTax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: taxableIncome, isMarried: isMarried)
+            annualIncomeTax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: taxableIncome, isMarried: isMarried, country: profile.country)
         }
         let monthlyTakeHomeIncome = (rawAnnualIncome - annualIncomeTax) / 12
 

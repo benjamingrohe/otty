@@ -144,7 +144,7 @@ struct YearInReviewView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Start of \(year)").font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(start, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    Text(start, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.textPrimary)
                 }
@@ -154,14 +154,14 @@ struct YearInReviewView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("End of \(year)").font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(end, format: .currency(code: "USD").precision(.fractionLength(0)))
+                    Text(end, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.numberAccent)
                 }
             }
             HStack(spacing: 4) {
                 Image(systemName: change >= 0 ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                Text("\(change >= 0 ? "+" : "-")\(abs(change), format: .currency(code: "USD").precision(.fractionLength(0))) (\(change >= 0 ? "+" : "")\(percentChange, specifier: "%.1f")%)")
+                Text("\(change >= 0 ? "+" : "-")\(abs(change), format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) (\(change >= 0 ? "+" : "")\(percentChange, specifier: "%.1f")%)")
             }
             .font(.caption.bold())
             .foregroundStyle(change >= 0 ? OttyTheme.primary : OttyTheme.warning)
@@ -199,14 +199,14 @@ struct YearInReviewView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Spending").ottyEyebrow()
             if let average = data.averageSpending {
-                Text("Averaged \(average, format: .currency(code: "USD").precision(.fractionLength(0)))/mo")
+                Text("Averaged \(average, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo")
                     .font(.subheadline.bold())
                     .foregroundStyle(OttyTheme.textPrimary)
             }
             if let best = data.bestMonth, best.diff < 0 {
                 HStack(spacing: 6) {
                     Image(systemName: "star.fill").foregroundStyle(OttyTheme.primary).font(.caption)
-                    Text("Best month: \(best.label), \(abs(best.diff), format: .currency(code: "USD").precision(.fractionLength(0))) under budget")
+                    Text("Best month: \(best.label), \(abs(best.diff), format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) under budget")
                 }
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
@@ -214,7 +214,7 @@ struct YearInReviewView: View {
             if let worst = data.worstMonth, worst.diff > 0 {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(OttyTheme.warning).font(.caption)
-                    Text("Toughest month: \(worst.label), \(worst.diff, format: .currency(code: "USD").precision(.fractionLength(0))) over budget")
+                    Text("Toughest month: \(worst.label), \(worst.diff, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) over budget")
                 }
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)

@@ -243,7 +243,7 @@ struct TrajectoryChartView: View {
                 AxisGridLine().foregroundStyle(OttyTheme.textSecondary.opacity(0.12))
                 AxisValueLabel {
                     if let balance = value.as(Double.self) {
-                        Text(balance, format: .currency(code: "USD").notation(.compactName))
+                        Text(balance, format: .currency(code: AppCurrency.code).notation(.compactName))
                             .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
@@ -336,14 +336,14 @@ struct TrajectoryChartView: View {
             Text("\(String(currentYear + year.yearIndex))")
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
-            Text(year.endingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
+            Text(year.endingBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                 .font(.system(size: 13, weight: .bold, design: .serif))
                 .foregroundStyle(OttyTheme.textPrimary)
             HStack(spacing: 3) {
                 Circle()
                     .fill(adjustedLiquid < 0 ? OttyTheme.warning : OttyTheme.textSecondary)
                     .frame(width: 5, height: 5)
-                Text(adjustedLiquid, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(adjustedLiquid, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.caption)
                     .foregroundStyle(adjustedLiquid < 0 ? OttyTheme.warning : OttyTheme.textSecondary)
             }
@@ -543,7 +543,7 @@ struct AssetStackedChartView: View {
                 AxisGridLine().foregroundStyle(OttyTheme.textSecondary.opacity(0.12))
                 AxisValueLabel {
                     if let balance = value.as(Double.self) {
-                        Text(balance, format: .currency(code: "USD").notation(.compactName))
+                        Text(balance, format: .currency(code: AppCurrency.code).notation(.compactName))
                             .font(.caption)
                             .foregroundStyle(OttyTheme.textSecondary)
                     }
@@ -660,11 +660,11 @@ struct AssetYearBreakdownTable: View {
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 1) {
-                        Text(snapshot.equity, format: .currency(code: "USD").precision(.fractionLength(0)))
+                        Text(snapshot.equity, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.subheadline.bold())
                             .foregroundStyle(OttyTheme.textPrimary)
                         if snapshot.growth != 0 {
-                            Text("\(snapshot.growth >= 0 ? "+" : "")\(snapshot.growth, format: .currency(code: "USD").precision(.fractionLength(0))) growth")
+                            Text("\(snapshot.growth >= 0 ? "+" : "")\(snapshot.growth, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) growth")
                                 .font(.caption)
                                 .foregroundStyle(snapshot.growth >= 0 ? OttyTheme.primary : OttyTheme.textSecondary)
                         }
@@ -681,7 +681,7 @@ struct AssetYearBreakdownTable: View {
                     .font(.subheadline.bold())
                     .foregroundStyle(OttyTheme.textPrimary)
                 Spacer()
-                Text(year.endingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(year.endingBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.subheadline.bold())
                     .foregroundStyle(OttyTheme.textPrimary)
             }

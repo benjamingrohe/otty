@@ -42,7 +42,7 @@ struct EndOfPlanBalanceFooter: View {
                         .foregroundStyle(OttyTheme.textSecondary.opacity(0.8))
                 }
                 Spacer(minLength: 0)
-                Text(lastYear.endingBalance, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(lastYear.endingBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.system(size: 16, weight: .bold, design: .serif))
                     .foregroundStyle(OttyTheme.textPrimary)
                     .fixedSize(horizontal: true, vertical: false)
@@ -98,16 +98,17 @@ func existingTimelineFacts(profile: FinancialProfile, currentYear: Int) -> [Time
 
         if source.incomeType == .socialSecurity, let claimingAge = source.socialSecurityClaimingAge {
             let year = currentYear + (claimingAge.rawValue - personAge)
-            facts.append(TimelineFact(icon: "🏛️", label: "\(ownerName)'s Social Security starts", calendarYear: year))
+            facts.append(TimelineFact(icon: "🏛️", label: "\(ownerName)'s \(profile.country.publicPensionName) starts", calendarYear: year))
         }
 
         if source.incomeType == .general, !source.continuesAfterRetirement, let endAge = source.endAge {
             let year = currentYear + (endAge - personAge)
-            facts.append(TimelineFact(icon: "💼", label: "\(ownerName)'s \(source.name) ends", calendarYear: year, relatedIncomeSourceID: source.id))
+            let label = source.name.hasPrefix(ownerName) ? "\(source.name) ends" : "\(ownerName)'s \(source.name) ends"
+            facts.append(TimelineFact(icon: "💼", label: label, calendarYear: year, relatedIncomeSourceID: source.id))
         }
     }
 
-    if profile.assets.contains(where: { $0.category == .retirement401k }) {
+    if profile.country.retirementAccountUnlockAge > 0, profile.assets.contains(where: { $0.category == .retirement401k }) {
         // 59½ is the standard IRS penalty-free age; rounded up to 60 since
         // this timeline places things on whole years. Not tied to any one
         // specific asset, so not editable.
@@ -686,7 +687,7 @@ struct LifeEventsTimelineView: View {
                                         .font(.system(size: 12))
                                         .foregroundStyle(OttyTheme.textSecondary)
                                     if let milestone = milestoneByYearIndex[rowIndex] {
-                                        Text(milestone, format: .currency(code: "USD").notation(.compactName))
+                                        Text(milestone, format: .currency(code: AppCurrency.code).notation(.compactName))
                                             .font(.system(size: 8, weight: .semibold))
                                             .foregroundStyle(OttyTheme.primary)
                                     }
@@ -861,7 +862,7 @@ struct LifeEventsTimelineView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.white.opacity(0.7))
             Spacer()
-            Text(value, format: .currency(code: "USD").precision(.fractionLength(0)))
+            Text(value, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(valueColor)
         }

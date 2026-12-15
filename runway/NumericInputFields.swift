@@ -28,7 +28,7 @@ struct LiveCurrencyField: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            Text("$")
+            Text(AppCurrency.symbol)
                 .foregroundStyle(.secondary)
             TextField(placeholder, text: $text)
                 .keyboardType(.numberPad)

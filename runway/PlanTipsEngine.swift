@@ -387,8 +387,8 @@ nonisolated enum PlanTipsEngine {
             accountLabel = "checking account safety net"
         }
 
-        let formattedFloor = combinedFloor.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-        let formattedDrawsDownTo = drawsDownTo.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let formattedFloor = combinedFloor.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+        let formattedDrawsDownTo = drawsDownTo.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
 
         return "You're on track to reach your goal, but there is a gap to plan for: you're projected to go into your \(accountLabel) of \(formattedFloor), drawing it down to \(formattedDrawsDownTo) to cover your expenses starting around \(shortfallCalendarYear)."
     }
@@ -403,7 +403,7 @@ nonisolated enum PlanTipsEngine {
         // single worst year — matches the figure shown on the status card
         // and the Insights gap card, so all three never disagree.
         let totalShortfall = windowedShortfall(result, through: resolveIndex)
-        let formattedTotal = totalShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let formattedTotal = totalShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
 
         // A gap that recovers within a year reads as far less alarming than
         // one that drags on — "serious" is reserved for genuinely
@@ -541,16 +541,16 @@ nonisolated enum PlanTipsEngine {
 
         guard let yearData = representativeYear, yearData.unmetShortfall > 0 else { return nil }
 
-        let formattedGap = yearData.unmetShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let formattedGap = yearData.unmetShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
         var message = "By \(runOutCalendarYear), your available assets run out. From then on, covering your planned spending would take about \(formattedGap)/year in additional income."
 
         let adjustment = ProjectionEngine.solveMonthlySpendingAdjustment(for: profile)
         let newMonthly = max(profile.spending.variableMonthlySpending + adjustment, 0)
         // Only mention a spending cut when it leaves a livable amount.
         if adjustment < -1, newMonthly >= profile.spending.variableMonthlySpending * minimumSpendingShareAfterCut {
-            let formattedCut = abs(adjustment).formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedNewMonthly = newMonthly.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedNewAnnual = (newMonthly * 12).formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedCut = abs(adjustment).formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedNewMonthly = newMonthly.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedNewAnnual = (newMonthly * 12).formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             message += " Alternatively, cutting flexible spending by about \(formattedCut)/mo — to roughly \(formattedNewMonthly)/mo (\(formattedNewAnnual)/yr) — could make your plan work without selling assets early or tapping your 401(k)."
         }
 
@@ -607,11 +607,11 @@ nonisolated enum PlanTipsEngine {
             if gapFullyResolved {
                 message += "could fully resolve this shortfall."
             } else {
-                let formattedRemaining = remainingShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+                let formattedRemaining = remainingShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
                 message += "would help, but about \(formattedRemaining) of the shortfall would still remain."
             }
-            let formattedOriginalBalance = result.endingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedNewBalance = testResult.endingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedOriginalBalance = result.endingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedNewBalance = testResult.endingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             message += " By \(planEndYear), your projected balance would go from \(formattedOriginalBalance) to \(formattedNewBalance)."
             if testResult.status != result.status {
                 message += " That's also enough to change your plan's overall status from \(statusLabel(result.status)) to \(statusLabel(testResult.status))."
@@ -698,16 +698,16 @@ nonisolated enum PlanTipsEngine {
             let overallReduction = max(result.endingBalance - testResult.endingBalance, 0)
             let planEndYear = currentYear + (result.yearByYear.last?.yearIndex ?? 0)
 
-            let formattedWithdrawn = totalWithdrawn.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedPenalty = totalPenaltyAndTax.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedOriginalBalance = result.endingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedNewBalance = testResult.endingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedWithdrawn = totalWithdrawn.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedPenalty = totalPenaltyAndTax.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedOriginalBalance = result.endingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedNewBalance = testResult.endingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
 
             var message = "Pulling \(formattedWithdrawn) from \(assetLabel) early to help cover expenses would cost about \(formattedPenalty) in penalty and taxes (~10% penalty plus ordinary income tax)."
             if abs(endingImprovement) >= 1 {
                 message += " By \(planEndYear), your projected balance would go from \(formattedOriginalBalance) to \(formattedNewBalance)."
             } else if shortfallImprovement > 1 {
-                message += " It would cover about \(shortfallImprovement.formatted(.currency(code: "USD").precision(.fractionLength(0)))) of the shortfall."
+                message += " It would cover about \(shortfallImprovement.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))) of the shortfall."
             }
             if testResult.status != result.status {
                 message += " That's also enough to change your plan's overall status from \(statusLabel(result.status)) to \(statusLabel(testResult.status))."
@@ -875,18 +875,18 @@ nonisolated enum PlanTipsEngine {
         let testBalanceAtWindowEnd = testResult.yearByYear.first(where: { $0.yearIndex == windowEnd })?.endingBalance ?? testResult.endingBalance
         let planEndBalanceIncrease = max(testBalanceAtWindowEnd - baseBalanceAtWindowEnd, 0)
 
-        let formattedChecking = checkingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-        let formattedFloor = floor.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-        let formattedExcess = totalExcess.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-        let formattedIncrease = planEndBalanceIncrease.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let formattedChecking = checkingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+        let formattedFloor = floor.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+        let formattedExcess = totalExcess.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+        let formattedIncrease = planEndBalanceIncrease.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
 
         var message = "You have \(formattedChecking) in checking — \(formattedExcess) of that sits above your \(formattedFloor) liquidity buffer, earning 0% doing nothing. "
         message += "Actively sweeping that excess into \(destinationLabel.lowercased()) whenever it's not needed — and pulling it back only when it is — "
         if gapFullyResolved {
             message += result.status == .warning ? "could fully close this gap." : "could make your plan work without running out."
         } else if shortfallReduction > 1 {
-            let formattedReduction = shortfallReduction.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedRemaining = remainingShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedReduction = shortfallReduction.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedRemaining = remainingShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             if result.status == .warning {
                 message += "could reduce the gap by about \(formattedReduction), leaving about \(formattedRemaining) still short."
             } else {
@@ -969,7 +969,7 @@ nonisolated enum PlanTipsEngine {
         // rather than suggest something nobody can act on.
         guard neededAnnualIncome <= realisticExtraIncomeCap else { return nil }
 
-        let formattedIncome = neededAnnualIncome.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let formattedIncome = neededAnnualIncome.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
         let shortfallCalendarYear = currentYear + firstShortfall
         let outcomePhrase = result.status == .warning ? "could close this gap entirely" : "could make your plan work without running out"
 
@@ -1013,7 +1013,7 @@ nonisolated enum PlanTipsEngine {
         // adjustment is already a MONTHLY figure (both solvers return
         // lowDelta / 12) — no further division here.
         let newMonthlySpending = max(profile.spending.variableMonthlySpending + adjustment, 0)
-        let formattedCut = abs(adjustment).formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let formattedCut = abs(adjustment).formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
 
         var testProfile = profile
         testProfile.spending.variableMonthlySpending = newMonthlySpending
@@ -1043,12 +1043,12 @@ nonisolated enum PlanTipsEngine {
 
         let message: String
         if cutsToZero {
-            let formattedRemaining = remainingShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedRemaining = remainingShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             message = "Even cutting all flexible spending to $0/mo wouldn't fully close this — you'd still be about \(formattedRemaining) short. Worth looking at other levers alongside this one."
         } else if gapFullyResolved {
             message = "Reducing flexible spending by about \(formattedCut)/mo " + (result.status == .warning ? "could close this gap entirely." : "could make your plan work without running out.")
         } else {
-            let formattedRemaining = remainingShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedRemaining = remainingShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             message = "Reducing flexible spending by about \(formattedCut)/mo would help, but about \(formattedRemaining) of the shortfall would still remain."
         }
 
@@ -1087,7 +1087,7 @@ nonisolated enum PlanTipsEngine {
         guard allOver || allUnder else { return nil }
 
         let avgDiff = diffs.reduce(0, +) / Double(diffs.count)
-        let formattedDiff = abs(avgDiff).formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let formattedDiff = abs(avgDiff).formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
 
         if allOver {
             return PlanTip(

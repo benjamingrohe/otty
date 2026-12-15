@@ -492,15 +492,16 @@ nonisolated enum PlanStateCalculator {
     // MARK: - Formatting
 
     static func money(_ value: Double) -> String {
-        value.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        value.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
     }
 
     /// "$271k", "$1.24M": for totals people read at a glance.
     static func compactMoney(_ value: Double) -> String {
         let v = abs(value)
         let sign = value < 0 ? "−" : ""
-        if v >= 1_000_000 { return sign + "$" + String(format: v >= 10_000_000 ? "%.1fM" : "%.2fM", v / 1_000_000) }
-        if v >= 10_000 { return sign + "$\(Int((v / 1_000).rounded()))k" }
+        let symbol = AppCurrency.symbol
+        if v >= 1_000_000 { return sign + symbol + String(format: v >= 10_000_000 ? "%.1fM" : "%.2fM", v / 1_000_000) }
+        if v >= 10_000 { return sign + symbol + "\(Int((v / 1_000).rounded()))k" }
         return sign + money(v)
     }
 

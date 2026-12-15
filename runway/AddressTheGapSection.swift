@@ -81,7 +81,7 @@ struct AddressTheGapSection: View {
                     )
                     statPair(
                         label: "Total shortfall (\(gapDetails.startYear)–\(gapDetails.endYear))",
-                        value: gapDetails.totalShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0))),
+                        value: gapDetails.totalShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))),
                         valueColor: OttyTheme.numberAccent
                     )
                 }
@@ -95,7 +95,7 @@ struct AddressTheGapSection: View {
                     )
                     statPair(
                         label: "Balance then",
-                        value: gapDetails.balanceAtEnd.formatted(.currency(code: "USD").precision(.fractionLength(0))),
+                        value: gapDetails.balanceAtEnd.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))),
                         valueColor: gapDetails.status == .red ? OttyTheme.warning : OttyTheme.primary,
                         large: false
                     )
@@ -206,11 +206,11 @@ struct AddressTheGapSection: View {
         if info.gapFullyResolved {
             badge(text: "✓ Fully resolves the shortfall", color: OttyTheme.primary)
         } else if info.shortfallReduction > 1 {
-            let formattedReduction = info.shortfallReduction.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedRemaining = info.remainingShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedReduction = info.shortfallReduction.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedRemaining = info.remainingShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             badge(text: "Reduces shortfall by \(formattedReduction) — still short \(formattedRemaining)", color: OttyTheme.numberAccent)
         } else if info.planEndBalanceIncrease > 1 {
-            let formattedIncrease = info.planEndBalanceIncrease.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedIncrease = info.planEndBalanceIncrease.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             badge(text: "Still worth \(formattedIncrease) extra toward your plan", color: OttyTheme.numberAccent)
         } else {
             badge(text: "Doesn't meaningfully change the outcome", color: OttyTheme.textSecondary)
@@ -222,7 +222,7 @@ struct AddressTheGapSection: View {
         if tradeOff.gapFullyResolved {
             badge(text: "✓ Fully resolves the shortfall", color: OttyTheme.primary)
         } else {
-            let formattedRemaining = tradeOff.remainingShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedRemaining = tradeOff.remainingShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             badge(text: "Still short \(formattedRemaining)", color: OttyTheme.numberAccent)
         }
     }
@@ -233,21 +233,21 @@ struct AddressTheGapSection: View {
             if tradeOff.gapFullyResolved {
                 badge(text: "✓ Fully resolves the shortfall", color: OttyTheme.primary)
             } else {
-                let formattedRemaining = tradeOff.remainingShortfall.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+                let formattedRemaining = tradeOff.remainingShortfall.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
                 badge(text: "Helps, but still short \(formattedRemaining)", color: OttyTheme.numberAccent)
             }
             // Only show the before → after balance when it actually moves; when
             // both end at the same floor ("$20,000 → $20,000") it says nothing.
             if abs(tradeOff.newOverallEndingBalance - tradeOff.originalOverallEndingBalance) >= 1 {
             HStack(spacing: 6) {
-                Text(tradeOff.originalOverallEndingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
+                Text(tradeOff.originalOverallEndingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(OttyTheme.textSecondary)
                     .strikethrough()
                 Image(systemName: "arrow.right")
                     .font(.system(size: 12))
                     .foregroundStyle(OttyTheme.textSecondary)
-                Text(tradeOff.newOverallEndingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
+                Text(tradeOff.newOverallEndingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(OttyTheme.textPrimary)
                 Text("by \(String(tradeOff.planEndYear))")
@@ -269,13 +269,13 @@ struct AddressTheGapSection: View {
             HStack(spacing: 24) {
                 statPair(
                     label: "Withdrawn",
-                    value: tradeOff.totalWithdrawn.formatted(.currency(code: "USD").precision(.fractionLength(0))),
+                    value: tradeOff.totalWithdrawn.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))),
                     valueColor: OttyTheme.textPrimary,
                     large: false
                 )
                 statPair(
                     label: "Penalty + tax",
-                    value: tradeOff.penaltyAndTaxCost.formatted(.currency(code: "USD").precision(.fractionLength(0))),
+                    value: tradeOff.penaltyAndTaxCost.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))),
                     valueColor: OttyTheme.warning,
                     large: false
                 )
@@ -284,14 +284,14 @@ struct AddressTheGapSection: View {
             // both end at the same floor ("$20,000 → $20,000") it says nothing.
             if abs(tradeOff.newOverallEndingBalance - tradeOff.originalOverallEndingBalance) >= 1 {
             HStack(spacing: 6) {
-                Text(tradeOff.originalOverallEndingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
+                Text(tradeOff.originalOverallEndingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(OttyTheme.textSecondary)
                     .strikethrough()
                 Image(systemName: "arrow.right")
                     .font(.system(size: 12))
                     .foregroundStyle(OttyTheme.textSecondary)
-                Text(tradeOff.newOverallEndingBalance.formatted(.currency(code: "USD").precision(.fractionLength(0))))
+                Text(tradeOff.newOverallEndingBalance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0))))
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(OttyTheme.textPrimary)
                 Text("by \(String(tradeOff.planEndYear))")
@@ -315,8 +315,8 @@ struct AddressTheGapSection: View {
         case .extraYears(let years, let newRunOutYear):
             badge(text: "Buys \(years) more year\(years == 1 ? "" : "s") — until \(String(newRunOutYear))", color: OttyTheme.numberAccent)
         case .partialReduction(let amount, let remainingGap):
-            let formattedAmount = amount.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let formattedRemaining = remainingGap.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let formattedAmount = amount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let formattedRemaining = remainingGap.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             badge(text: "Reduces shortfall by \(formattedAmount) — still short \(formattedRemaining)", color: OttyTheme.numberAccent)
         }
     }

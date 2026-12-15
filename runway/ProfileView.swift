@@ -76,7 +76,7 @@ struct ProfileView: View {
                             Text(asset.name)
                                 .foregroundStyle(OttyTheme.textPrimary)
                             Spacer()
-                            Text(displayValue(for: asset), format: .currency(code: "USD").precision(.fractionLength(0)))
+                            Text(displayValue(for: asset), format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                 .foregroundStyle(OttyTheme.textSecondary)
                         }
                         .ottyCard()
@@ -137,7 +137,7 @@ struct ProfileView: View {
                             Text(source.name)
                                 .foregroundStyle(OttyTheme.textPrimary)
                             Spacer()
-                            Text(source.annualAmount, format: .currency(code: "USD").precision(.fractionLength(0)))
+                            Text(source.annualAmount, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                 .foregroundStyle(OttyTheme.textSecondary)
                         }
                         .ottyCard()
@@ -189,7 +189,7 @@ struct ProfileView: View {
                             Text("Annual spending")
                                 .foregroundStyle(OttyTheme.textPrimary)
                             Spacer()
-                            Text(viewModel.profile.spending.currentAnnualSpending, format: .currency(code: "USD").precision(.fractionLength(0)))
+                            Text(viewModel.profile.spending.currentAnnualSpending, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                                 .foregroundStyle(OttyTheme.textSecondary)
                             Image(systemName: "chevron.right")
                                 .font(.caption)
@@ -268,6 +268,26 @@ struct ProfileView: View {
                 // navigation handling: it can push the wrong destination regardless
                 // of which link was tapped, with the "missing" one appearing when
                 // you go back. One NavigationLink per row avoids this entirely.
+                NavigationLink {
+                    CountrySettingsView(viewModel: viewModel)
+                } label: {
+                    HStack {
+                        Label("Country & currency", systemImage: "globe.europe.africa")
+                            .foregroundStyle(OttyTheme.textPrimary)
+                        Spacer()
+                        Text("\(viewModel.profile.country.flag) \(viewModel.profile.country.currencyCode)")
+                            .font(.system(size: 14))
+                            .foregroundStyle(OttyTheme.textSecondary)
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(OttyTheme.textSecondary.opacity(0.5))
+                    }
+                }
+                .ottyCard()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 2, trailing: 20))
+
                 NavigationLink {
                     SettingsView(viewModel: viewModel)
                 } label: {
@@ -561,7 +581,7 @@ struct ProfileView: View {
                         }
                         Section("Spend amount") {
                             LiveCurrencyField(placeholder: "Amount", value: $injectSpendAmount)
-                            Text("Your current budget is \(viewModel.monthlyBudget, format: .currency(code: "USD").precision(.fractionLength(0)))/mo — enter above or below it to test over- or under-spending.")
+                            Text("Your current budget is \(viewModel.monthlyBudget, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))/mo — enter above or below it to test over- or under-spending.")
                                 .font(.caption)
                                 .foregroundStyle(OttyTheme.textSecondary)
                         }

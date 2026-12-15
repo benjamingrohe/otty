@@ -59,14 +59,14 @@ struct PeerComparisonCard: View {
                     .font(.subheadline.bold())
                     .foregroundStyle(OttyTheme.textPrimary)
                 Spacer()
-                Text(actual, format: .currency(code: "USD").precision(.fractionLength(0)))
+                Text(actual, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                     .font(.subheadline.bold())
                     .foregroundStyle(OttyTheme.numberAccent)
             }
             HStack(spacing: 4) {
                 Image(systemName: result.isAbove ? "arrow.up" : "arrow.down")
                     .font(.caption.bold())
-                Text("\(result.text) (\(benchmarkLabel): \(benchmark, format: .currency(code: "USD").precision(.fractionLength(0))))")
+                Text("\(result.text) (\(benchmarkLabel): \(benchmark, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))))")
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.caption)

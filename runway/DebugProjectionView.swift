@@ -220,7 +220,7 @@ struct DebugProjectionView: View {
     }
 
     private func currency(_ value: Double) -> String {
-        value.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        value.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
     }
 
     private func phaseLabel(for yearIndex: Int) -> String {

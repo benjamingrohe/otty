@@ -99,14 +99,14 @@ struct AssetsStepView: View {
 
         if asset.category == .realEstate {
             let equity = max(asset.balance - asset.mortgageBalance, 0)
-            let equityText = equity.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-            let valueText = asset.balance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let equityText = equity.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
+            let valueText = asset.balance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             text = "Equity: \(equityText) (of \(valueText) value)"
             if let saleYear = asset.plannedSaleYear {
                 text += " · sells in \(saleYear)"
             }
         } else {
-            let balanceText = asset.balance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+            let balanceText = asset.balance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
             text = "\(asset.category.rawValue) · \(balanceText) · \(String(format: "%.1f", asset.annualGrowthRate * 100))%"
             if let earlyYear = asset.plannedEarlyAccessYear {
                 text += " · drawn early from \(earlyYear)"
@@ -234,7 +234,7 @@ struct AddAssetSheet: View {
         switch category {
         case .savings: short = "Savings"
         case .checking: short = "Checking"
-        case .retirement401k: short = "401(k)"
+        case .retirement401k: short = viewModel.profile.country == .spain ? "plan de pensiones" : "401(k)"
         case .stocks: short = "Brokerage"
         case .realEstate: return "Home"
         case .other: short = "Other savings"
@@ -264,7 +264,7 @@ struct AddAssetSheet: View {
                 Section("Category") {
                     Picker("Category", selection: $category) {
                         ForEach(AssetCategory.allCases) { cat in
-                            Text(cat.rawValue).tag(cat)
+                            Text(cat.displayName(in: viewModel.profile.country)).tag(cat)
                         }
                     }
                     .onChange(of: category) { _, newValue in

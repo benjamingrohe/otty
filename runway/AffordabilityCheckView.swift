@@ -245,7 +245,7 @@ struct AffordabilityCheckView: View {
                     AxisGridLine()
                     AxisValueLabel {
                         if let amount = value.as(Double.self) {
-                            Text(amount, format: .currency(code: "USD").notation(.compactName))
+                            Text(amount, format: .currency(code: AppCurrency.code).notation(.compactName))
                         }
                     }
                 }
@@ -335,7 +335,7 @@ struct AffordabilityCheckView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What you can do instead").ottyEyebrow()
 
-            suggestionRow(icon: "arrow.down.circle", text: "The most you could put toward this without dipping below your floor within \(result.projectionHorizonMonths) months is \(result.maxAffordableWithinHorizon.formatted(.currency(code: "USD").precision(.fractionLength(0)))).")
+            suggestionRow(icon: "arrow.down.circle", text: "The most you could put toward this without dipping below your floor within \(result.projectionHorizonMonths) months is \(result.maxAffordableWithinHorizon.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))).")
 
             if result.hasBrokerageAssets {
                 suggestionRow(icon: "chart.line.uptrend.xyaxis", text: "You could also consider selling some brokerage investments — just keep in mind any capital gains tax that would apply.")
@@ -356,7 +356,7 @@ struct AffordabilityCheckView: View {
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
             Spacer()
-            Text(value, format: .currency(code: "USD").precision(.fractionLength(0)))
+            Text(value, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                 .font(.caption.bold())
                 .foregroundStyle(isGood ? OttyTheme.primary : OttyTheme.warning)
         }
