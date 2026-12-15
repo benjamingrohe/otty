@@ -199,7 +199,7 @@ nonisolated enum AssetCategory: String, Codable, CaseIterable, Identifiable {
 nonisolated struct Asset: Identifiable, Codable {
     // Explicit keys so the tolerant init(from:) can live in an extension below.
     enum CodingKeys: String, CodingKey {
-        case id, name, category, balance, annualGrowthRate, ownerID, gainFraction, mortgageBalance, mortgageYearsRemaining, plannedSaleYear
+        case id, name, category, balance, annualGrowthRate, ownerID, gainFraction, mortgageBalance, mortgageYearsRemaining, plannedSaleYear, plannedEarlyAccessYear
     }
 
     var id: UUID = UUID()
@@ -213,6 +213,9 @@ nonisolated struct Asset: Identifiable, Codable {
     var mortgageBalance: Double = 0
     var mortgageYearsRemaining: Int = 0
     var plannedSaleYear: Int? = nil
+    /// 401(k) only: the calendar year the person has decided to start drawing it before 60
+    /// (10% penalty plus tax). nil = wait until it unlocks. Set by choosing it as a gap bridge.
+    var plannedEarlyAccessYear: Int? = nil
 }
 
 // Tolerant decoding for Asset: written as an extension (not in the struct body) so the
@@ -231,6 +234,7 @@ nonisolated extension Asset {
         mortgageBalance = try c.decodeOrDefault(.mortgageBalance, default: 0)
         mortgageYearsRemaining = try c.decodeOrDefault(.mortgageYearsRemaining, default: 0)
         plannedSaleYear = try c.decodeIfPresent(Int.self, forKey: .plannedSaleYear)
+        plannedEarlyAccessYear = try c.decodeIfPresent(Int.self, forKey: .plannedEarlyAccessYear)
     }
 }
 

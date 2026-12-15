@@ -108,6 +108,9 @@ struct AssetsStepView: View {
         } else {
             let balanceText = asset.balance.formatted(.currency(code: "USD").precision(.fractionLength(0)))
             text = "\(asset.category.rawValue) · \(balanceText) · \(String(format: "%.1f", asset.annualGrowthRate * 100))%"
+            if let earlyYear = asset.plannedEarlyAccessYear {
+                text += " · drawn early from \(earlyYear)"
+            }
         }
 
         if viewModel.profile.household.type == .couple {
@@ -208,6 +211,10 @@ struct AddAssetSheet: View {
     @State private var mortgageBalance: Double = 0
     @State private var mortgageYearsRemaining: Int = 15
     @State private var plannedSaleYear: Int = Calendar.current.component(.year, from: Date()) + 10
+
+    // 401(k) specific state
+    @State private var drawEarly: Bool = false
+    @State private var earlyAccessYear: Int = Calendar.current.component(.year, from: Date())
 
     private var isEditing: Bool {
         if case .edit = context { return true }
@@ -327,11 +334,24 @@ struct AddAssetSheet: View {
                     }
 
                     Section {
-                        Stepper("Sell in \(plannedSaleYear)", value: $plannedSaleYear, in: saleYearRange)
+                        Stepper("Sell in \(String(plannedSaleYear))", value: $plannedSaleYear, in: saleYearRange)
                     } header: {
                         Text("Planned sale")
                     } footer: {
                         Text("This property won't be counted as spendable money until this year — it'll keep appreciating in value, but the plan won't draw from it until it's sold. Mortgage payoff and net proceeds are calculated automatically in that year.")
+                    }
+                }
+
+                if category == .retirement401k {
+                    Section {
+                        Toggle("Draw from it before 60", isOn: $drawEarly)
+                        if drawEarly {
+                            Stepper("Starting in \(String(earlyAccessYear))", value: $earlyAccessYear, in: saleYearRange)
+                        }
+                    } header: {
+                        Text("Early withdrawals")
+                    } footer: {
+                        Text("Usually a 401(k) can't be touched until 60. Drawing earlier costs a 10% penalty plus income tax, which the plan includes. Otty suggests this only to bridge a gap.")
                     }
                 }
             }
@@ -364,6 +384,8 @@ struct AddAssetSheet: View {
             mortgageBalance = asset.mortgageBalance
             mortgageYearsRemaining = asset.mortgageYearsRemaining
             plannedSaleYear = asset.plannedSaleYear ?? saleYearRange.lowerBound
+            drawEarly = asset.plannedEarlyAccessYear != nil
+            earlyAccessYear = asset.plannedEarlyAccessYear ?? saleYearRange.lowerBound
         } else {
             growthRatePercent = category.defaultGrowthRate * 100
             growthRateScenario = .realistic
@@ -395,7 +417,8 @@ struct AddAssetSheet: View {
             gainFraction: clampedGainFraction,
             mortgageBalance: category == .realEstate ? clampedMortgageBalance : 0,
             mortgageYearsRemaining: category == .realEstate ? mortgageYearsRemaining : 0,
-            plannedSaleYear: category == .realEstate ? plannedSaleYear : nil
+            plannedSaleYear: category == .realEstate ? plannedSaleYear : nil,
+            plannedEarlyAccessYear: category == .retirement401k && drawEarly ? earlyAccessYear : nil
         )
 
         if case .edit = context, let index = viewModel.profile.assets.firstIndex(where: { $0.id == asset.id }) {

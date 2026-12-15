@@ -127,6 +127,17 @@ nonisolated struct ProjectionEngine {
         // to today.
         let currentCalendarYear = simulationStartYear ?? Calendar.current.component(.year, from: Date())
 
+        // A 401(k) the person has chosen to draw early (to bridge a gap) is part of the real plan.
+        // A what-if passed in explicitly takes precedence.
+        var earlyAccess401kAssetID = earlyAccess401kAssetID
+        var earlyAccess401kFromYearIndex = earlyAccess401kFromYearIndex
+        if earlyAccess401kAssetID == nil,
+           let planned = profile.assets.first(where: { $0.category == .retirement401k && $0.plannedEarlyAccessYear != nil }),
+           let year = planned.plannedEarlyAccessYear {
+            earlyAccess401kAssetID = planned.id
+            earlyAccess401kFromYearIndex = max(year - currentCalendarYear, 0)
+        }
+
         // Precompute each real-estate asset's sale year (years from now).
         var saleYearByAsset: [UUID: Int] = [:]
         for asset in profile.assets where asset.category == .realEstate {
@@ -471,40 +482,46 @@ nonisolated struct ProjectionEngine {
                 }
 
                 // --- Tier 3: tax-deferred bucket (401k/IRA), household-level bracket tax ---
-                if remainingNetNeeded > 0 && !taxDeferredAssets.isEmpty {
+                // The gross-up covers income tax only. When a 401(k) is drawn early, the 10% penalty
+                // comes on top, so one pass leaves part of the bill unpaid: draw again (a few passes
+                // converge) until it's paid or the accounts are empty. Each pass is taxed on top of
+                // the withdrawals before it.
+                var deferredWithdrawnThisYear: Double = 0
+                for _ in 0..<5 {
+                    guard remainingNetNeeded > shortfallTolerance, !taxDeferredAssets.isEmpty else { break }
                     let deferredTotal = taxDeferredAssets.reduce(0) { $0 + (interimBalances[$1.id] ?? 0) }
-                    if deferredTotal > 0 {
-                        let grossNeeded = TaxCalculator.grossUpForOrdinaryIncomeTax(netNeeded: remainingNetNeeded, isMarried: isMarried, otherTaxableIncome: ordinaryTaxableBase)
-                        let grossWithdrawal = min(grossNeeded, deferredTotal)
-                        let tax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: grossWithdrawal, isMarried: isMarried, otherTaxableIncome: ordinaryTaxableBase)
+                    guard deferredTotal > 1 else { break }
+                    let otherIncome = ordinaryTaxableBase + deferredWithdrawnThisYear
+                    let grossNeeded = TaxCalculator.grossUpForOrdinaryIncomeTax(netNeeded: remainingNetNeeded, isMarried: isMarried, otherTaxableIncome: otherIncome)
+                    let grossWithdrawal = min(grossNeeded, deferredTotal)
+                    let tax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: grossWithdrawal, isMarried: isMarried, otherTaxableIncome: otherIncome)
 
-                        var totalNetReceived: Double = 0
-                        for asset in taxDeferredAssets {
-                            let interim = interimBalances[asset.id] ?? 0
-                            let share = interim / deferredTotal
-                            let assetGross = grossWithdrawal * share
-                            var assetTax = tax * share
+                    var totalNetReceived: Double = 0
+                    for asset in taxDeferredAssets {
+                        let interim = interimBalances[asset.id] ?? 0
+                        let share = interim / deferredTotal
+                        let assetGross = grossWithdrawal * share
+                        var assetTax = tax * share
 
-                            // Extra early-withdrawal penalty — only applied when this
-                            // specific asset is the one being tested for early access
-                            // (a what-if simulation, never the normal plan) AND its
-                            // owner is genuinely still under 60.
-                            if let earlyID = earlyAccess401kAssetID, asset.id == earlyID {
-                                let owner = asset.ownerID.flatMap { id in
-                                    household.people.first(where: { $0.id == id })
-                                } ?? referencePerson
-                                if let owner, (owner.currentAge + yearIndex) < 60 {
-                                    assetTax += assetGross * earlyWithdrawalPenaltyRate
-                                }
+                        // Extra early-withdrawal penalty: only for the account being drawn early
+                        // (a what-if, or one the person chose to bridge a gap) while its owner is
+                        // still under 60.
+                        if let earlyID = earlyAccess401kAssetID, asset.id == earlyID {
+                            let owner = asset.ownerID.flatMap { id in
+                                household.people.first(where: { $0.id == id })
+                            } ?? referencePerson
+                            if let owner, (owner.currentAge + yearIndex) < 60 {
+                                assetTax += assetGross * earlyWithdrawalPenaltyRate
                             }
-
-                            netContributionByAsset[asset.id] = -assetGross
-                            taxByAsset[asset.id] = assetTax
-                            interimBalances[asset.id] = interim - assetGross
-                            totalNetReceived += assetGross - assetTax
                         }
-                        remainingNetNeeded = max(remainingNetNeeded - totalNetReceived, 0)
+
+                        netContributionByAsset[asset.id] = (netContributionByAsset[asset.id] ?? 0) - assetGross
+                        taxByAsset[asset.id] = (taxByAsset[asset.id] ?? 0) + assetTax
+                        interimBalances[asset.id] = interim - assetGross
+                        totalNetReceived += assetGross - assetTax
                     }
+                    deferredWithdrawnThisYear += grossWithdrawal
+                    remainingNetNeeded = max(remainingNetNeeded - totalNetReceived, 0)
                 }
 
                 // Whatever is still unpaid is carried forward; only the part beyond the
