@@ -189,7 +189,8 @@ struct PlanStateCard: View {
         }
     }
 
-    private var stateLabel: String {
+    /// Also used by the widget.
+    var stateLabel: String {
         switch summary.state {
         case .comfortable:
             switch summary.framing {

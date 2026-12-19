@@ -7,6 +7,7 @@ struct HomeView: View {
     @State private var showingPlanDetail = false
     @State private var showingWhy = false
     @State private var showingCheckIns = false
+    @State private var showingLogSpending = false
 
     private var currentYear: Int {
         Calendar.current.component(.year, from: Date())
@@ -110,6 +111,13 @@ struct HomeView: View {
                             )
                         }
 
+                        // Day-to-day spending against this week's target; logging here (or on the widget)
+                        // fills in the monthly check-in.
+                        WeekSpendingRow(
+                            week: viewModel.spendLog.week(monthlyDayToDay: viewModel.profile.spending.variableMonthlySpending),
+                            onOpen: { showingLogSpending = true }
+                        )
+
                         // The monthly check-in is the main thing to do here.
                         CheckInRow(
                             monthName: viewModel.monthDisplayName(viewModel.previousMonthKey()),
@@ -181,6 +189,22 @@ struct HomeView: View {
                 if tapped {
                     NotificationManager.shared.didRequestCheckInFromNotification = false
                     showingCheckIn = true
+                }
+            }
+            .sheet(isPresented: $showingLogSpending) {
+                LogSpendingSheet(viewModel: viewModel)
+                    .presentationDetents([.large])
+            }
+            .onAppear {
+                if viewModel.pendingOpenWeek {
+                    viewModel.pendingOpenWeek = false
+                    showingLogSpending = true
+                }
+            }
+            .onChange(of: viewModel.pendingOpenWeek) { _, open in
+                if open {
+                    viewModel.pendingOpenWeek = false
+                    showingLogSpending = true
                 }
             }
             .sheet(isPresented: $showingPlanDetail) {

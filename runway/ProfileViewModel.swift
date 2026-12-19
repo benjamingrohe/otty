@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WidgetKit
 
 // MARK: - Persisted snapshot
 
@@ -298,6 +299,29 @@ class ProfileViewModel {
     // switch tabs, then resets it to nil. Not persisted, since it has no
     // meaning across app launches.
     var pendingTabSelection: Int? = nil
+
+    /// Set when the widget opens Otty to log spending; Home shows the sheet, then resets it.
+    var pendingOpenWeek: Bool = false
+
+    /// What was logged during the week (shared with the widget).
+    let spendLog = SpendLog()
+
+    /// The last context written for the widget, so it's only rewritten (and reloaded) when something changed.
+    @ObservationIgnored private var lastWidgetContext: OttyWidgetContext?
+
+    /// Hands the widget what it needs: the weekly target's source, the currency and the plan status.
+    func syncWidget() {
+        let context = OttyWidgetContext(
+            monthlyDayToDay: profile.spending.variableMonthlySpending,
+            currencyCode: AppCurrency.code,
+            plan: homeAnalysis?.planState.map { OttyPlanSnapshot(summary: $0, goal: profile.goal) } ?? lastWidgetContext?.plan,
+            hasCompletedSetup: hasCompletedOnboarding
+        )
+        guard context != lastWidgetContext else { return }
+        lastWidgetContext = context
+        OttySharedStore.saveContext(context)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 
     // MARK: - Monthly Check-In
 
@@ -880,6 +904,7 @@ class ProfileViewModel {
         guard fingerprint == profileFingerprint else { return }
         homeAnalysis = analysis
         homeAnalysisFingerprint = fingerprint
+        syncWidget()
     }
 
     /// Warms the analysis in the background — after a short pause, so a burst of edits triggers one
@@ -968,6 +993,7 @@ class ProfileViewModel {
         Task.detached(priority: .utility) { RetirementScanCheck.run() }
         #endif
         load()
+        syncWidget()
         scheduleHomeAnalysisRefresh(delayMilliseconds: 0)
     }
 
@@ -1017,6 +1043,7 @@ class ProfileViewModel {
             print("Failed to save Runway state: \(error)")
         }
         scheduleHomeAnalysisRefresh()
+        syncWidget()
     }
 
     func load() {

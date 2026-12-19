@@ -26,6 +26,9 @@ struct MonthlyCheckInView: View {
     @State private var celebratedMilestone: Double? = nil
     @State private var isReCompletingThisMonth = false
     @State private var variableSpendingEntry: Double = 0
+
+    /// Day-to-day spending logged during the target month (from the widget or Home).
+    private var loggedThisMonth: Double { viewModel.spendLog.total(forMonth: targetMonth) }
     @State private var assetSheetContext: AssetSheetContext? = nil
     @State private var deltaMagnitudes: [UUID: Double] = [:]
     @State private var deltaIsIncrease: [UUID: Bool] = [:]
@@ -66,6 +69,10 @@ struct MonthlyCheckInView: View {
             }
         )
         .onAppear {
+            // Start from what they logged during the month (widget or Home), if anything.
+            if variableSpendingEntry == 0 && loggedThisMonth > 0 {
+                variableSpendingEntry = loggedThisMonth.rounded()
+            }
             oldProjectedBalance = viewModel.projectedEndingBalance
             displayedBalance = oldProjectedBalance
             oldNetWorth = viewModel.profile.totalEquity
@@ -171,6 +178,14 @@ struct MonthlyCheckInView: View {
                 .font(.system(size: 40, weight: .bold, design: .serif))
                 .foregroundStyle(OttyTheme.textPrimary)
                 .multilineTextAlignment(.center)
+
+            if loggedThisMonth > 0 {
+                Text("You logged \(loggedThisMonth, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) in Otty this month, so we filled that in. Add anything you didn't log.")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(OttyTheme.primary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+            }
 
             VStack(spacing: 2) {
                 Text("Fixed costs this month: \(viewModel.currentMonthlyFixedTotal, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))")
