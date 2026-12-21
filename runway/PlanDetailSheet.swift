@@ -2,15 +2,18 @@ import SwiftUI
 
 // MARK: - What opens from the Home card
 //
-// Gap you can bridge → choose a bridge (each with its cost) and add it to the plan.
+// Gap you can bridge → choose a bridge (each with its cost) and add it to the plan in one tap.
+// The sheet closes and Home / Plan confirm the change (PlanChangeBanner), with Undo.
 // Gap you can't bridge → the lean years, what was checked, and ways through.
 // Not supported → when the money runs out, and up to three ways back.
 
 struct PlanDetailSheet: View {
     let summary: PlanStateSummary
     @Bindable var viewModel: ProfileViewModel
+    /// Closes the sheet after a change was added. The presenter sets its own binding, which is more
+    /// reliable than dismiss() while the plan recalculates underneath.
+    var onAdded: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
-    @State private var pendingBridge: Bridge?
 
     private typealias Calc = PlanStateCalculator
 
@@ -36,23 +39,6 @@ struct PlanDetailSheet: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .confirmationDialog(
-                pendingBridge?.title ?? "",
-                isPresented: Binding(get: { pendingBridge != nil }, set: { if !$0 { pendingBridge = nil } }),
-                titleVisibility: .visible
-            ) {
-                Button("Add to my plan") {
-                    if let bridge = pendingBridge {
-                        viewModel.applyBridge(bridge.kind)
-                        viewModel.scheduleHomeAnalysisRefresh(delayMilliseconds: 0)
-                    }
-                    pendingBridge = nil
-                    dismiss()
-                }
-                Button("Cancel", role: .cancel) { pendingBridge = nil }
-            } message: {
-                Text("This becomes part of your plan. You can change or remove it any time in Profile, under Assets.")
-            }
         }
     }
 
@@ -69,7 +55,7 @@ struct PlanDetailSheet: View {
             ForEach(gap.bridges) { bridge in
                 bridgeCard(bridge)
             }
-            Text("Just exploring? Nothing changes until you add one to your plan.")
+            Text("Just exploring? Nothing changes until you add one. You can undo it right after.")
                 .font(.system(size: 13))
                 .foregroundStyle(OttyTheme.textSecondary)
         }
@@ -92,8 +78,11 @@ struct PlanDetailSheet: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(OttyTheme.textPrimary)
             if bridge.covers {
-                Button { pendingBridge = bridge } label: {
-                    Text("Add to my plan")
+                Button {
+                    withAnimation(.easeInOut(duration: 0.3)) { viewModel.addBridgeToPlan(bridge) }
+                    if let onAdded { onAdded() } else { dismiss() }
+                } label: {
+                    Text("Add this to my plan")
                         .font(.system(size: 15, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)

@@ -5,6 +5,9 @@ struct HomeView: View {
     @State private var showingCheckIn = false
     @State private var showingTimingSheet = false
     @State private var showingPlanDetail = false
+    /// The confirmation already showing when the gap sheet opened, so closing it only jumps back to Home after a new change.
+    @State private var confirmationBeforePlanDetail: UUID?
+    @State private var planDetailSnapshot: PlanStateSummary?
     @State private var showingWhy = false
     @State private var showingCheckIns = false
     @State private var showingLogSpending = false
@@ -76,6 +79,9 @@ struct HomeView: View {
                         }
                         .padding(.top, 8)
                         .id("homeTop")
+
+                        // Right after a change was added to the plan in one tap: what changed, and Undo.
+                        PlanChangeBanner(viewModel: viewModel)
 
                         // The status AND its numbers come from one snapshot (homeAnalysis), so the
                         // card is always internally consistent even while a newer calculation runs.
@@ -164,6 +170,12 @@ struct HomeView: View {
             .navigationDestination(isPresented: $showingCheckIns) {
                 CheckInsView(viewModel: viewModel)
             }
+            .onChange(of: showingPlanDetail) { _, isShowing in
+                if isShowing {
+                    confirmationBeforePlanDetail = viewModel.planChangeConfirmation?.id
+                    planDetailSnapshot = viewModel.homeAnalysis?.planState
+                }
+            }
             // Recalculates the expensive extras off the main thread whenever the plan's data changes
             // (and the first time Home appears). Cancelled and restarted automatically on each change.
             .task(id: viewModel.profileFingerprint) {
@@ -200,11 +212,6 @@ struct HomeView: View {
                     showingLogSpending = true
                 }
             }
-            .sheet(isPresented: $showingPlanDetail) {
-                if let plan = viewModel.homeAnalysis?.planState {
-                    PlanDetailSheet(summary: plan, viewModel: viewModel)
-                }
-            }
             .sheet(isPresented: $showingCheckIn) {
                 MonthlyCheckInView(viewModel: viewModel, isPresented: $showingCheckIn, targetMonth: viewModel.previousMonthKey())
                     .interactiveDismissDisabled()
@@ -217,6 +224,22 @@ struct HomeView: View {
                 viewModel.save()
             }) {
                 RetirementTimingSheet(viewModel: viewModel) { showingTimingSheet = false }
+            }
+        }
+        // On the NavigationStack itself, not its root screen: the gap sheet can be opened from the Why
+        // screen too, and a sheet owned by a screen that's covered by a pushed one can fail to close.
+        .sheet(isPresented: $showingPlanDetail, onDismiss: {
+            planDetailSnapshot = nil
+            // A change added from the gap sheet lands back on Home, where the banner confirms it.
+            // Done only once the sheet has fully closed.
+            if let added = viewModel.planChangeConfirmation?.id, added != confirmationBeforePlanDetail {
+                // A beat later: a pop started while the sheet is still finishing its close is ignored.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showingWhy = false }
+            }
+        }) {
+            // The plan as it was when the sheet opened, so it doesn't change under the person's finger.
+            if let plan = planDetailSnapshot ?? viewModel.homeAnalysis?.planState {
+                PlanDetailSheet(summary: plan, viewModel: viewModel, onAdded: { showingPlanDetail = false })
             }
         }
     }
