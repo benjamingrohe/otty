@@ -32,6 +32,8 @@ struct PlanTimelineView: View {
                 if let plan {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
+                            PlanChangeBanner(viewModel: viewModel)
+                                .padding(.bottom, 16)
                             intro(plan)
                                 .padding(.bottom, 18)
                             ForEach(Array(sections(plan).enumerated()), id: \.element.year) { index, section in
@@ -105,7 +107,7 @@ struct PlanTimelineView: View {
             }
             .sheet(isPresented: $showingPlanDetail) {
                 if let plan {
-                    PlanDetailSheet(summary: plan, viewModel: viewModel)
+                    PlanDetailSheet(summary: plan, viewModel: viewModel, onAdded: { showingPlanDetail = false })
                 }
             }
         }
