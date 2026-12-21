@@ -827,6 +827,47 @@ class ProfileViewModel {
         save()
     }
 
+    /// The confirmation shown after a change was added to the plan in one tap (with Undo).
+    /// nil when there's nothing to confirm. Not saved: it only matters right after the tap.
+    var planChangeConfirmation: PlanChangeConfirmation?
+
+    /// One tap from the gap sheet: the bridge goes straight into the plan, the plan recalculates,
+    /// and Home / Plan show a confirmation with the new result and an Undo.
+    func addBridgeToPlan(_ bridge: Bridge) {
+        let ids: [UUID]
+        switch bridge.kind {
+        case .sellHome(let id, _), .early401k(let id, _): ids = [id]
+        case .both(let homeID, let k401ID, _): ids = [homeID, k401ID]
+        }
+        let before = profile.assets
+            .filter { ids.contains($0.id) }
+            .map { PlanChangeConfirmation.AssetBefore(assetID: $0.id, plannedSaleYear: $0.plannedSaleYear, plannedEarlyAccessYear: $0.plannedEarlyAccessYear) }
+        applyBridge(bridge.kind)
+        notifyDataChanged()
+        planChangeConfirmation = PlanChangeConfirmation(title: bridge.title, fingerprint: profileFingerprint, before: before)
+        scheduleHomeAnalysisRefresh(delayMilliseconds: 0)
+    }
+
+    /// Puts the plan back the way it was before the last one-tap change.
+    func undoPlanChange() {
+        guard let change = planChangeConfirmation else { return }
+        for old in change.before {
+            if let i = profile.assets.firstIndex(where: { $0.id == old.assetID }) {
+                profile.assets[i].plannedSaleYear = old.plannedSaleYear
+                profile.assets[i].plannedEarlyAccessYear = old.plannedEarlyAccessYear
+            }
+        }
+        planChangeConfirmation = nil
+        save()
+        notifyDataChanged()
+        scheduleHomeAnalysisRefresh(delayMilliseconds: 0)
+    }
+
+    /// True when the Home analysis was calculated from the profile as it is right now.
+    var isHomeAnalysisCurrent: Bool {
+        homeAnalysis != nil && homeAnalysisFingerprint == profileFingerprint
+    }
+
     @MainActor
     func refreshHomeAnalysis() async {
         let fingerprint = profileFingerprint
