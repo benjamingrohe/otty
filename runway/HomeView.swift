@@ -111,13 +111,6 @@ struct HomeView: View {
                             )
                         }
 
-                        // Day-to-day spending against this week's target; logging here (or on the widget)
-                        // fills in the monthly check-in.
-                        WeekSpendingRow(
-                            week: viewModel.spendLog.week(monthlyDayToDay: viewModel.profile.spending.variableMonthlySpending),
-                            onOpen: { showingLogSpending = true }
-                        )
-
                         // The monthly check-in is the main thing to do here.
                         CheckInRow(
                             monthName: viewModel.monthDisplayName(viewModel.previousMonthKey()),

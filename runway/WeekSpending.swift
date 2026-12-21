@@ -64,54 +64,6 @@ extension OttyPlanSnapshot {
     }
 }
 
-// MARK: - Home row: this week
-
-/// "This week": what's left of the weekly target for day-to-day spending, and a quick way to log.
-struct WeekSpendingRow: View {
-    let week: WeekSummary
-    let onOpen: () -> Void
-
-    private var code: String { AppCurrency.code }
-
-    var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("This week").ottyEyebrow()
-                    Spacer()
-                    HStack(spacing: 4) {
-                        Image(systemName: "plus")
-                        Text("Log")
-                    }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background(OttyTheme.primary, in: Capsule())
-                }
-
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(OttyMoney.format(week.isOver ? week.overBy : week.left, code: code))
-                        .font(OttyTheme.headline(28))
-                        .foregroundStyle(week.isOver ? OttyTheme.warning : OttyTheme.textPrimary)
-                    Text(week.isOver ? "over this week" : "left of \(OttyMoney.format(week.target, code: code))")
-                        .font(.system(size: 15))
-                        .foregroundStyle(OttyTheme.textSecondary)
-                }
-
-                WeekBar(week: week)
-
-                Text(WeekWords.detail(week, code: code))
-                    .font(.system(size: 13))
-                    .foregroundStyle(OttyTheme.textSecondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .ottyCard()
-    }
-}
-
 /// Spent so far, with a tick where an even pace would be by the end of today.
 struct WeekBar: View {
     let week: WeekSummary
@@ -154,7 +106,7 @@ enum WeekWords {
     }
 }
 
-// MARK: - Log spending sheet
+// MARK: - Log spending sheet (opened from the iPhone widget)
 
 struct LogSpendingSheet: View {
     @Bindable var viewModel: ProfileViewModel
