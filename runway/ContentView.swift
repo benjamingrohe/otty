@@ -33,9 +33,18 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 viewModel.advanceAgesIfNeeded()
+                // The widget may have logged spending while Otty was in the background.
+                viewModel.spendLog.reload()
             } else {
                 viewModel.save()
             }
+        }
+        // Links from the widget: otty://week opens "Log spending", otty://plan opens Home.
+        .onOpenURL { url in
+            guard viewModel.hasCompletedOnboarding else { return }
+            viewModel.spendLog.reload()
+            viewModel.pendingTabSelection = 0
+            if url.host == "week" { viewModel.pendingOpenWeek = true }
         }
         .alert(
             viewModel.loadProblem == .restoredFromBackup ? "We restored your plan" : "We couldn't open your saved plan",

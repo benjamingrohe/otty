@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var planDetailSnapshot: PlanStateSummary?
     @State private var showingWhy = false
     @State private var showingCheckIns = false
+    @State private var showingLogSpending = false
 
     private var currentYear: Int {
         Calendar.current.component(.year, from: Date())
@@ -194,6 +195,22 @@ struct HomeView: View {
                 if tapped {
                     NotificationManager.shared.didRequestCheckInFromNotification = false
                     showingCheckIn = true
+                }
+            }
+            .sheet(isPresented: $showingLogSpending) {
+                LogSpendingSheet(viewModel: viewModel)
+                    .presentationDetents([.large])
+            }
+            .onAppear {
+                if viewModel.pendingOpenWeek {
+                    viewModel.pendingOpenWeek = false
+                    showingLogSpending = true
+                }
+            }
+            .onChange(of: viewModel.pendingOpenWeek) { _, open in
+                if open {
+                    viewModel.pendingOpenWeek = false
+                    showingLogSpending = true
                 }
             }
             .sheet(isPresented: $showingCheckIn) {
