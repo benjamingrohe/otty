@@ -216,7 +216,8 @@ struct PlanStateCard: View {
         }
     }
 
-    private var gradient: [Color] {
+    /// Also the colour of the Explore tab's plan banner.
+    var gradient: [Color] {
         switch summary.state {
         case .comfortable, .tight, .bridgeableGap:
             return [Color(red: 0.290, green: 0.478, blue: 0.408), Color(red: 0.110, green: 0.200, blue: 0.169)]

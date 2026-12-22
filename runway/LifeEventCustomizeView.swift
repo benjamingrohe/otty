@@ -2,12 +2,7 @@ import SwiftUI
 
 /// The monetary customization form for a life event. Serves two modes:
 /// creating a brand-new event from a template (existingEvent == nil), or
-/// editing/deleting an already-placed one (existingEvent set). Since the
-/// drag-and-drop timeline itself isn't built yet, this form also includes
-/// a year stepper — the only way to place an event for now. Once the
-/// timeline exists, placement becomes a drag gesture and this field
-/// becomes secondary, shown read-only with a hint to drag instead (as
-/// already planned for the edit case).
+/// editing/deleting an already-placed one (existingEvent set).
 ///
 /// Which sections show at all is template-aware: inheritance hides the
 /// ongoing-changes section and the duration control entirely (it's purely
@@ -119,6 +114,12 @@ struct LifeEventCustomizeView: View {
     }
 
     private var isEditing: Bool { existingEvent != nil }
+
+    /// This year onwards, or from the event's own year when that has already passed.
+    private var yearRange: ClosedRange<Int> {
+        let currentYear = Calendar.current.component(.year, from: Date())
+        return min(existingEvent?.calendarYear ?? currentYear, currentYear)...(currentYear + 60)
+    }
     private var isOneTimeImpactPositiveOnly: Bool { template.oneTimeImpactSign == .positiveOnly }
     private var realEstateAssets: [Asset] { viewModel.profile.assets.filter { $0.category == .realEstate } }
 
@@ -223,25 +224,10 @@ struct LifeEventCustomizeView: View {
                     }
 
                     sectionCard(title: "When") {
-                        if isEditing {
-                            HStack {
-                                Text("Year placed")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(OttyTheme.textPrimary)
-                                Spacer()
-                                Text(String(calendarYear))
-                                    .font(.system(size: 14, weight: .bold, design: .serif))
-                                    .foregroundStyle(OttyTheme.textPrimary)
-                            }
-                            Text("Drag on the timeline to move it instead.")
-                                .font(.system(size: 12))
-                                .foregroundStyle(OttyTheme.textSecondary)
-                        } else {
-                            Stepper(value: $calendarYear, in: (Calendar.current.component(.year, from: Date()))...(Calendar.current.component(.year, from: Date()) + 60)) {
-                                Text("Year: \(String(calendarYear))")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(OttyTheme.textPrimary)
-                            }
+                        Stepper(value: $calendarYear, in: yearRange) {
+                            Text("Year: \(String(calendarYear))")
+                                .font(.system(size: 13))
+                                .foregroundStyle(OttyTheme.textPrimary)
                         }
                         if template.allowsDuration {
                             Divider()

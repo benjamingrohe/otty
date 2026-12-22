@@ -105,22 +105,34 @@ nonisolated enum RunwayStatus: Codable {
 
 nonisolated struct ProjectionEngine {
 
-    static func project(profile: FinancialProfile, earlyAccess401kAssetID: UUID? = nil, earlyAccess401kFromYearIndex: Int? = nil, simulationStartYear: Int? = nil, sweepExcessCheckingToAssetID: UUID? = nil, oneTimeCashEvents: [Int: Double] = [:], inflationYearsAlreadyApplied: Int = 0) -> ProjectionResult {
+    /// Where a surplus goes when the plan has no account that could hold it.
+    private static let looseCashAssetID = UUID(uuidString: "00000000-0000-0000-0000-0000000CA540")!
+
+    /// - Parameter scenario: a what-if whose income and spending changes replace the plan's own during
+    ///   the years it covers. Everything else (balances, mortgages, unpaid bills) simply carries on
+    ///   from one year to the next, because it is one run.
+    static func project(profile: FinancialProfile, scenario: LifeScenario? = nil, earlyAccess401kAssetID: UUID? = nil, earlyAccess401kFromYearIndex: Int? = nil, sweepExcessCheckingToAssetID: UUID? = nil, oneTimeCashEvents: [Int: Double] = [:]) -> ProjectionResult {
+        let currentCalendarYear = Calendar.current.component(.year, from: Date())
 
         // Life events the person expects ("I expect this" on the Plan timeline)
         // are part of the real plan, so they apply to every projection.
         var profile = profile
         var oneTimeCashEvents = oneTimeCashEvents
-        if let planned = LifeEventProjectionAdapter.planned(
-            profile,
-            startCalendarYear: simulationStartYear ?? Calendar.current.component(.year, from: Date()),
-            inflationYearsAlreadyApplied: inflationYearsAlreadyApplied
-        ) {
+        if let planned = LifeEventProjectionAdapter.planned(profile, currentYear: currentCalendarYear) {
             profile = planned.profile
             for (yearIndex, amount) in planned.oneTimeCashEvents {
                 oneTimeCashEvents[yearIndex, default: 0] += amount
             }
         }
+
+        // Someone with an income but no savings, brokerage or other account still saves what they
+        // don't spend. Without somewhere to put it, every surplus would disappear.
+        if !profile.assets.contains(where: { $0.category != .realEstate && $0.category != .retirement401k }) {
+            profile.assets.append(Asset(id: looseCashAssetID, name: "Cash", category: .other, balance: 0, annualGrowthRate: 0))
+        }
+
+        // During a what-if's years, income and spending come from here instead.
+        let scenarioProfile = scenario.map { $0.applied(to: profile) }
 
         // Tolerance below which a leftover "shortfall" is treated as floating-point
         // rounding noise (from the tax gross-up math), not a genuine shortfall.
@@ -137,12 +149,6 @@ nonisolated struct ProjectionEngine {
         let totalYears = household.totalPlanYears
         let referencePerson = household.people.first
         let isMarried = household.type == .couple
-        // Defaults to today's actual date, exactly as before — only a scenario
-        // segment starting at a later simulated year overrides this, so a real
-        // estate asset's plannedSaleYear (an absolute calendar year) converts
-        // to the correct relative offset for THAT segment, not always relative
-        // to today.
-        let currentCalendarYear = simulationStartYear ?? Calendar.current.component(.year, from: Date())
 
         // A 401(k) the person has chosen to draw early (to bridge a gap) is part of the real plan.
         // A what-if passed in explicitly takes precedence.
@@ -248,9 +254,8 @@ nonisolated struct ProjectionEngine {
 
         // The single asset that absorbs one-time cash events (life-event
         // windfalls/costs with no natural "which account" of their own) —
-        // the first non-real-estate asset, since real estate's own balance
-        // has separate sale-proceeds handling already; falls back to the
-        // first asset of any kind if that's all there is.
+        // the first account that isn't a home or a 401(k) (there is always
+        // one, see looseCashAssetID above).
         // Prefers a liquid, low-growth account (checking, then savings)
         // over a growth-bearing investment account. A windfall like an
         // inheritance is naturally "money available to spend," not money
@@ -262,20 +267,26 @@ nonisolated struct ProjectionEngine {
         // would actually expect a windfall to behave.
         let oneTimeCashTargetAssetID = profile.assets.first(where: { $0.category == .checking })?.id
             ?? profile.assets.first(where: { $0.category == .savings })?.id
-            ?? profile.assets.first(where: { $0.category != .realEstate })?.id
-            ?? profile.assets.first?.id
+            ?? profile.assets.first(where: { $0.category != .realEstate && $0.category != .retirement401k })?.id
 
         // Bills that couldn't be paid in earlier years, still owed (see YearProjection.outstandingShortfall).
         var outstandingShortfall: Double = 0
 
         for yearIndex in 0...totalYears {
-            // One-time life-event cash impacts (windfalls or costs) land
-            // here, before anything else this year — a single additive
-            // adjustment to one designated asset's running balance, kept
-            // deliberately isolated from every other computation below.
-            if let amount = oneTimeCashEvents[yearIndex], let targetID = oneTimeCashTargetAssetID {
-                runningBalances[targetID, default: 0] += amount
+            // One-time life-event cash. A windfall lands in one designated
+            // account before anything else this year. A cost is a bill like
+            // any other: it is paid below, together with the year's spending,
+            // from every account the plan can use, and whatever can't be paid
+            // is a shortfall.
+            let oneTimeCash = oneTimeCashEvents[yearIndex] ?? 0
+            let oneTimeCost = max(-oneTimeCash, 0)
+            if oneTimeCash > 0, let targetID = oneTimeCashTargetAssetID {
+                runningBalances[targetID, default: 0] += oneTimeCash
             }
+
+            // This year's income and spending: the plan's own, or the what-if's while it runs.
+            let duringScenario = scenario?.isActive(in: currentCalendarYear + yearIndex) ?? false
+            let yearProfile = duringScenario ? (scenarioProfile ?? profile) : profile
 
             let startingTotal = runningBalances.values.reduce(0, +)
 
@@ -291,14 +302,12 @@ nonisolated struct ProjectionEngine {
             // (taxes are worked out in today's money, then scaled back up). Without this, pay stayed
             // flat while spending grew 3% a year, which made anyone still working look far worse off.
             let inflationFactor = pow(1 + profile.spending.annualInflationRate, Double(yearIndex))
-            // Brackets are indexed from today, also when a later run starts from already-inflated
-            // amounts (ScenarioRunner's later segments), so they need the years before this run too.
-            let taxIndex = pow(1 + profile.spending.annualInflationRate, Double(yearIndex + inflationYearsAlreadyApplied))
+            let taxIndex = inflationFactor
             var incomeSnapshots: [IncomeYearSnapshot] = []
             var rawOrdinaryIncome: Double = 0
             var rawSocialSecurityIncome: Double = 0
 
-            for source in profile.incomeSources {
+            for source in yearProfile.incomeSources {
                 let owner = source.ownerID.flatMap { id in
                     household.people.first(where: { $0.id == id })
                 } ?? referencePerson
@@ -353,7 +362,7 @@ nonisolated struct ProjectionEngine {
 
             var baselineSpendingThisYear: Double = 0
             var fixedExpenseBaselines: [(id: UUID, name: String, amount: Double)] = []
-            for expense in profile.spending.fixedExpenses {
+            for expense in yearProfile.spending.fixedExpenses {
                 let isActive = (expense.startAge == nil || referenceAgeThisYear >= expense.startAge!)
                     && (expense.endAge == nil || referenceAgeThisYear <= expense.endAge!)
                 guard isActive else { continue }
@@ -362,7 +371,7 @@ nonisolated struct ProjectionEngine {
                 fixedExpenseBaselines.append((id: expense.id, name: expense.name, amount: thisExpenseAmount))
                 baselineSpendingThisYear += thisExpenseAmount
             }
-            let variableBaseline = profile.spending.variableMonthlySpending * 12 * inflationFactor
+            let variableBaseline = yearProfile.spending.variableMonthlySpending * 12 * inflationFactor
             baselineSpendingThisYear += variableBaseline
 
             let spendingCurveMultiplier = spendingMultiplier(atAge: referenceAgeThisYear)
@@ -378,9 +387,10 @@ nonisolated struct ProjectionEngine {
 
             // 3. Net cash flow before growth/withdrawal
             let netCashFlow = totalIncome - spendingThisYear
-            // Repaying earlier unpaid bills comes before anything else this year.
+            // Repaying earlier unpaid bills comes before anything else this year. A one-time cost
+            // has to be paid on top (it isn't part of totalSpending, which describes a normal year).
             let outstandingBefore = outstandingShortfall
-            let netCashFlowAfterDebt = netCashFlow - outstandingBefore
+            let netCashFlowAfterDebt = netCashFlow - outstandingBefore - oneTimeCost
 
             // 4. Grow every asset individually first
             var interimBalances: [UUID: Double] = [:]
@@ -642,10 +652,6 @@ nonisolated struct ProjectionEngine {
                 ))
             }
 
-            if profile.assets.isEmpty {
-                endingTotal = max(startingTotal + netCashFlow, 0)
-            }
-
             let investmentGrowthTotal = growthByAsset.values.reduce(0, +)
 
             yearByYear.append(YearProjection(
@@ -758,12 +764,13 @@ nonisolated struct ProjectionEngine {
     }
 
     /// Solves for the extra (or reduced) ANNUAL spending that would land the plan
-    /// exactly at its goal balance by the end of the plan horizon, with no permanent
-    /// shortfall along the way. Positive = headroom (could spend more), negative =
+    /// exactly at its goal balance by the end of the plan horizon, with every year along
+    /// the way paid for (a temporary gap counts too: money that arrives in 2035 can't pay
+    /// for spending more in 2030). Positive = headroom (could spend more), negative =
     /// shortfall (would need to cut). Uses binary search since taxes and withdrawal
     /// ordering make this non-linear.
     ///
-    /// Note: "meets the goal" checks for zero permanent shortfall, NOT just a positive
+    /// Note: "meets the goal" checks for zero shortfall, NOT just a positive
     /// final balance — protected liquidity floors (savings/checking minimums) keep the
     /// final balance pinned above zero even in a scenario with years of real shortfall,
     /// so final-balance-only would badly overstate headroom.
@@ -777,7 +784,7 @@ nonisolated struct ProjectionEngine {
             var modified = profile
             modified.spending.variableMonthlySpending = max(profile.spending.variableMonthlySpending + delta / 12, 0)
             let result = project(profile: modified)
-            return result.yearsUntilMoneyRunsOut == nil && result.endingBalance >= target
+            return result.yearsUntilMoneyRunsOut == nil && result.firstShortfallYear == nil && result.endingBalance >= target
         }
 
         let baseMeets = meetsGoal(forAnnualDelta: 0)

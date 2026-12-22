@@ -3,8 +3,9 @@ import Foundation
 /// Answers a genuinely different question than the rest of the app: not
 /// "does this affect my 40-year plan" (that's the What-If Explorer), but "do
 /// I have the cash for this without my liquidity actually running dry in
-/// the near term." Projects liquid assets (savings + checking) forward
-/// using current monthly cash flow, comparing the trajectory WITH this
+/// the near term." Projects the money that can be used today (cash, plus
+/// investments after the tax of selling them) forward using current monthly
+/// cash flow, comparing the trajectory WITH this
 /// purchase against WITHOUT it — a pure today-vs-today balance check can't
 /// catch the case where cash flow is already draining the cushion and a
 /// purchase just accelerates how soon it runs out.
@@ -18,8 +19,9 @@ struct AffordabilityCalculator {
 
     struct Result {
         let canAfford: Bool
-        let availableLiquidityToday: Double
-        let combinedFloor: Double
+        let availableLiquidityToday: Double          // what can be used today, above the cushion
+        let combinedFloor: Double                     // the cushion that stays untouched
+        let neededFromInvestments: Double             // the part of the purchase cash doesn't cover
         let monthlyCashFlowBefore: Double
         let monthlyCashFlowAfter: Double
         let cashFlowAlreadyNegative: Bool
@@ -29,29 +31,17 @@ struct AffordabilityCalculator {
         let projectionHorizonMonths: Int
         let trajectory: [MonthlyLiquidityPoint]
         let maxAffordableWithinHorizon: Double
-        let hasBrokerageAssets: Bool
     }
 
     static let horizonMonths = 24
 
     static func evaluate(
         profile: FinancialProfile,
-        monthlyIncomeEstimate: Double,
         monthlyBudget: Double,
         purchaseAmount: Double,
         hasOngoingCost: Bool,
         ongoingMonthlyCost: Double
     ) -> Result {
-        // Liquid assets and floor — savings + checking only, deliberately
-        // excluding stocks/brokerage. Selling investments has real tax
-        // consequences and is a separate decision, not something to
-        // silently assume as "available."
-        let savingsBalance = profile.assets.filter { $0.category == .savings }.reduce(0) { $0 + $1.balance }
-        let checkingBalance = profile.assets.filter { $0.category == .checking }.reduce(0) { $0 + $1.balance }
-        let liquidToday = savingsBalance + checkingBalance
-        let combinedFloor = profile.liquiditySettings.savingsFloor + profile.liquiditySettings.checkingFloor
-        let availableLiquidityToday = max(liquidToday - combinedFloor, 0)
-
         // Take-home monthly cash flow — income tax-adjusted, using the same
         // bracket calculator and Social Security taxable-portion assumption
         // ProjectionEngine already uses, so this stays consistent with how
@@ -75,12 +65,19 @@ struct AffordabilityCalculator {
         }
         let rawAnnualIncome = rawOrdinaryIncome + rawSocialSecurityIncome
         var annualIncomeTax: Double = 0
+        var annualTaxableIncome: Double = 0
         if profile.incomeTaxSettings.applyIncomeTax {
-            let taxableSocialSecurity = rawSocialSecurityIncome * profile.incomeTaxSettings.socialSecurityTaxablePortion
-            let taxableIncome = rawOrdinaryIncome + taxableSocialSecurity
-            annualIncomeTax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: taxableIncome, isMarried: isMarried, country: profile.country)
+            let taxableSocialSecurity = rawSocialSecurityIncome * (profile.country.publicPensionTaxablePortion ?? profile.incomeTaxSettings.socialSecurityTaxablePortion)
+            annualTaxableIncome = rawOrdinaryIncome + taxableSocialSecurity
+            annualIncomeTax = TaxCalculator.taxOnRetirementWithdrawal(grossWithdrawal: annualTaxableIncome, isMarried: isMarried, country: profile.country)
         }
         let monthlyTakeHomeIncome = (rawAnnualIncome - annualIncomeTax) / 12
+
+        let cash = profile.assets.filter { [.savings, .checking, .other].contains($0.category) }.reduce(0) { $0 + $1.balance }
+        let investments = investmentsUsableToday(profile: profile, annualTaxableIncome: annualTaxableIncome)
+        let liquidToday = cash + investments
+        let combinedFloor = cushion(for: profile, usableToday: liquidToday, monthlyBudget: monthlyBudget)
+        let availableLiquidityToday = max(liquidToday - combinedFloor, 0)
 
         let cashFlowBefore = monthlyTakeHomeIncome - monthlyBudget
         let addedMonthlyCost = hasOngoingCost ? ongoingMonthlyCost : 0
@@ -115,16 +112,16 @@ struct AffordabilityCalculator {
         let canAfford = !breachesFloorImmediately && monthsUntilFloorBreach == nil
 
         // The largest one-time amount that wouldn't breach the floor at any
-        // point within the horizon, given current cash flow — accounts for
-        // ongoing drawdown, not just today's snapshot.
-        let maxAffordableWithinHorizon = max(liquidToday + cashFlowBefore * Double(horizonMonths) - combinedFloor, 0)
-
-        let hasBrokerageAssets = profile.assets.contains { $0.category == .stocks }
+        // point within the horizon, given the cash flow with this purchase's
+        // monthly cost. Money saved later can't pay for something today, so
+        // only a negative cash flow counts.
+        let maxAffordableWithinHorizon = max(liquidToday + min(cashFlowAfter * Double(horizonMonths), 0) - combinedFloor, 0)
 
         return Result(
             canAfford: canAfford,
             availableLiquidityToday: availableLiquidityToday,
             combinedFloor: combinedFloor,
+            neededFromInvestments: investments > 0 ? max(purchaseAmount - cash, 0) : 0,
             monthlyCashFlowBefore: cashFlowBefore,
             monthlyCashFlowAfter: cashFlowAfter,
             cashFlowAlreadyNegative: cashFlowAlreadyNegative,
@@ -133,8 +130,47 @@ struct AffordabilityCalculator {
             monthsUntilFloorBreachWithoutPurchase: monthsUntilFloorBreachWithoutPurchase,
             projectionHorizonMonths: horizonMonths,
             trajectory: trajectory,
-            maxAffordableWithinHorizon: maxAffordableWithinHorizon,
-            hasBrokerageAssets: hasBrokerageAssets
+            maxAffordableWithinHorizon: maxAffordableWithinHorizon
         )
+    }
+
+    /// What brokerage and unlocked retirement accounts would bring in after tax if sold.
+    private static func investmentsUsableToday(profile: FinancialProfile, annualTaxableIncome: Double) -> Double {
+        let country = profile.country
+        let brokerage = profile.assets
+            .filter { $0.category == .stocks }
+            .reduce(0) { $0 + $1.balance * (1 - $1.gainFraction * country.capitalGainsRate) }
+
+        let people = profile.household.people
+        let unlocked = profile.assets.filter { asset in
+            guard asset.category == .retirement401k else { return false }
+            let owner = people.first { $0.id == asset.ownerID } ?? people.first
+            return (owner?.currentAge ?? 0) >= country.retirementAccountUnlockAge
+        }.reduce(0) { $0 + $1.balance }
+        guard unlocked > 0 else { return brokerage }
+
+        // Nobody empties a retirement account in one year, which would put it all in the top
+        // brackets. Taxed as if it were drawn over ten years, on top of the current income.
+        let yearlyDraw = unlocked / 10
+        let tax = TaxCalculator.taxOnRetirementWithdrawal(
+            grossWithdrawal: yearlyDraw,
+            isMarried: profile.household.type == .couple,
+            otherTaxableIncome: annualTaxableIncome,
+            country: country
+        )
+        return brokerage + unlocked * (1 - tax / yearlyDraw)
+    }
+
+    /// The money that should stay untouched. Someone who set their own amounts to keep gets exactly
+    /// those. The standard amounts are more than many people have in total, and would turn every
+    /// purchase into a no, so otherwise it is three months of spending, or half of what they have
+    /// if that is less.
+    private static func cushion(for profile: FinancialProfile, usableToday: Double, monthlyBudget: Double) -> Double {
+        let settings = profile.liquiditySettings
+        let standard = LiquiditySettings()
+        if settings.savingsFloor != standard.savingsFloor || settings.checkingFloor != standard.checkingFloor {
+            return settings.savingsFloor + settings.checkingFloor
+        }
+        return min(monthlyBudget * 3, usableToday / 2)
     }
 }

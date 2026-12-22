@@ -3,8 +3,7 @@ import SwiftUI
 // MARK: - Explore tab: every what-if in one place
 
 /// Try changes without touching the plan. Every what-if is shown as a difference from the plan,
-/// never with its own verdict. Four ways in: a life change, a different stop age, quick sliders,
-/// and "Can I afford this?".
+/// never with its own verdict. Three ways in: a life change, quick sliders, and "Can I afford this?".
 struct ExploreView: View {
     @Bindable var viewModel: ProfileViewModel
 
@@ -58,7 +57,7 @@ struct ExploreView: View {
                         }
 
                         section("Start a new what-if") {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                            HStack(spacing: 10) {
                                 Button { scenarioWizardContext = .add } label: {
                                     StartTile(title: "Life change", subtitle: "Move, career break, new income", systemImage: "sparkles")
                                 }
@@ -66,22 +65,18 @@ struct ExploreView: View {
                                 NavigationLink {
                                     WhatIfExplorerView(viewModel: viewModel)
                                 } label: {
-                                    StartTile(title: "Different stop age", subtitle: "Earlier or later", systemImage: "calendar")
-                                }
-                                .buttonStyle(.plain)
-                                NavigationLink {
-                                    WhatIfExplorerView(viewModel: viewModel)
-                                } label: {
-                                    StartTile(title: "Quick try", subtitle: "Spending, Social Security, home sale", systemImage: "slider.horizontal.3")
-                                }
-                                .buttonStyle(.plain)
-                                NavigationLink {
-                                    AffordabilityCheckView(viewModel: viewModel)
-                                } label: {
-                                    StartTile(title: "Can I afford this?", subtitle: "A one-off purchase", systemImage: "cart")
+                                    StartTile(title: "Quick try", subtitle: quickTrySubtitle, systemImage: "slider.horizontal.3")
                                 }
                                 .buttonStyle(.plain)
                             }
+                            // Both tiles as tall as the taller one.
+                            .fixedSize(horizontal: false, vertical: true)
+                            NavigationLink {
+                                AffordabilityCheckView(viewModel: viewModel)
+                            } label: {
+                                StartTile(title: "Can I afford this?", subtitle: "A one-off purchase", systemImage: "cart")
+                            }
+                            .buttonStyle(.plain)
                         }
 
                         Text("Nothing here changes your plan until you choose to.")
@@ -95,7 +90,7 @@ struct ExploreView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .task(id: viewModel.profileFingerprint) {
-                let profile = viewModel.profile
+                let profile = viewModel.planProfile
                 let endAge = plan?.endAge ?? (profile.household.people.first?.lifeExpectancy ?? 85)
                 items = await Task.detached(priority: .userInitiated) {
                     ExploringCalculator.summarize(profile: profile, endAge: endAge, limit: Int.max)
@@ -120,6 +115,14 @@ struct ExploreView: View {
 
     // MARK: Parts
 
+    /// Only names what the Quick try screen will actually offer.
+    private var quickTrySubtitle: String {
+        var levers = ["Stop age", "spending"]
+        if viewModel.profile.country == .unitedStates { levers.append("Social Security") }
+        if viewModel.profile.assets.contains(where: { $0.category == .realEstate }) { levers.append("home sale") }
+        return levers.joined(separator: ", ")
+    }
+
     private func planBanner(_ plan: PlanStateSummary) -> some View {
         let card = PlanStateCard(summary: plan, goal: viewModel.profile.goal)
         return VStack(alignment: .leading, spacing: 4) {
@@ -137,7 +140,10 @@ struct ExploreView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(OttyTheme.primary, in: RoundedRectangle(cornerRadius: 16))
+        .background(
+            LinearGradient(colors: card.gradient, startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 16)
+        )
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -226,7 +232,7 @@ private struct StartTile: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ottyCard()
         .contentShape(Rectangle())
     }

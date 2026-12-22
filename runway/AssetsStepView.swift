@@ -107,7 +107,7 @@ struct AssetsStepView: View {
             }
         } else {
             let balanceText = asset.balance.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
-            text = "\(asset.category.rawValue) · \(balanceText) · \(String(format: "%.1f", asset.annualGrowthRate * 100))%"
+            text = "\(asset.category.rawValue) · \(balanceText) · \(PercentInput.format(asset.annualGrowthRate * 100, decimals: 1))%"
             if let earlyYear = asset.plannedEarlyAccessYear {
                 text += " · drawn early from \(earlyYear)"
             }

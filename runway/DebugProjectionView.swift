@@ -20,7 +20,7 @@ struct DebugProjectionView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Tax figures are a planning approximation only — not tax advice. Uses simplified, flat (non-inflated) 2024-style federal brackets and a flat 15% capital gains rate, and ignores state taxes. Real estate sale proceeds are treated as tax-free. 401(k)/IRA assets are locked until age 60 (approximating the 59½ early-withdrawal penalty threshold). Totals below use real estate equity (value minus remaining mortgage), not raw market value.")
+                    Text("Tax figures are a planning approximation only — not tax advice. Uses 2026 federal brackets, raised with inflation, and a flat 15% capital gains rate, and ignores state taxes. Real estate sale proceeds are treated as tax-free. 401(k)/IRA assets are locked until age 60 (approximating the 59½ early-withdrawal penalty threshold). Totals below use real estate equity (value minus remaining mortgage), not raw market value.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .listRowBackground(OttyTheme.cardBackground)

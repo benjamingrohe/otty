@@ -12,10 +12,16 @@ struct WhatIfExplorerView: View {
 
     @State private var spendingAdjustmentPercent: Double = 0
     @State private var ssClaimingAges: [UUID: SocialSecurityClaimingAge] = [:]
-    @State private var realEstateSaleYears: [UUID: Double] = [:]
+    @State private var homeSales: [UUID: HomeSale] = [:]
     /// nil = stop when the plan says (work income ends as entered).
     @State private var stopAge: Double? = nil
     @State private var whatIfResult: ProjectionResult
+
+    /// What to try with a home. Only stored when it differs from the plan.
+    private enum HomeSale: Equatable {
+        case keep
+        case sell(year: Int)
+    }
 
     init(viewModel: ProfileViewModel) {
         self.viewModel = viewModel
@@ -27,7 +33,19 @@ struct WhatIfExplorerView: View {
     }
 
     private var socialSecuritySources: [IncomeSource] {
-        viewModel.profile.incomeSources.filter { $0.incomeType == .socialSecurity && $0.socialSecurityFRAMonthlyBenefit != nil }
+        // Spain's public pension has one ordinary age and no early or late amounts to compare.
+        guard viewModel.profile.country == .unitedStates else { return [] }
+        return viewModel.profile.incomeSources.filter {
+            $0.incomeType == .socialSecurity && $0.socialSecurityFRAMonthlyBenefit != nil && claimingAges(for: $0).count > 1
+        }
+    }
+
+    /// The ages still open to choose. Nobody can claim in the past, or undo a claim that has started.
+    private func claimingAges(for source: IncomeSource) -> [SocialSecurityClaimingAge] {
+        let people = viewModel.profile.household.people
+        let age = (people.first { $0.id == source.ownerID } ?? people.first)?.currentAge ?? 0
+        guard source.startAge > age else { return [] }
+        return SocialSecurityClaimingAge.allCases.filter { $0.rawValue >= age }
     }
 
     private var realEstateAssets: [Asset] {
@@ -35,13 +53,13 @@ struct WhatIfExplorerView: View {
     }
 
     private var hasChanges: Bool {
-        spendingAdjustmentPercent != 0 || !ssClaimingAges.isEmpty || !realEstateSaleYears.isEmpty || stopAge != nil
+        spendingAdjustmentPercent != 0 || !ssClaimingAges.isEmpty || !homeSales.isEmpty || stopAge != nil
     }
 
     /// The first person's work income that stopping would end (what the stop-age lever moves).
     private var workIncome: [IncomeSource] {
         let firstID = viewModel.profile.household.people.first?.id
-        return viewModel.profile.incomeSources.filter {
+        return viewModel.planProfile.incomeSources.filter {
             $0.incomeType == .general && !$0.continuesAfterRetirement && ($0.ownerID == nil || $0.ownerID == firstID)
         }
     }
@@ -94,7 +112,7 @@ struct WhatIfExplorerView: View {
 
                 if !realEstateAssets.isEmpty {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Real estate sale timing").ottyEyebrow()
+                        Text("Your home").ottyEyebrow()
                         ForEach(realEstateAssets) { asset in
                             realEstateSlider(for: asset)
                         }
@@ -107,7 +125,7 @@ struct WhatIfExplorerView: View {
                         withAnimation(.easeOut(duration: 0.2)) {
                             spendingAdjustmentPercent = 0
                             ssClaimingAges = [:]
-                            realEstateSaleYears = [:]
+                            homeSales = [:]
                             stopAge = nil
                         }
                         recompute()
@@ -121,7 +139,7 @@ struct WhatIfExplorerView: View {
             .padding()
         }
         .ottyBackground()
-        .navigationTitle("What if...")
+        .navigationTitle("Quick try")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -236,7 +254,7 @@ struct WhatIfExplorerView: View {
                     y: .value("Balance", year.endingBalance),
                     series: .value("Series", "What If")
                 )
-                .foregroundStyle(OttyTheme.numberAccent)
+                .foregroundStyle(OttyTheme.chartWhatIf)
                 .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 .interpolationMethod(.catmullRom)
             }
@@ -256,7 +274,7 @@ struct WhatIfExplorerView: View {
                     y: .value("Liquid", segment.startValue),
                     series: .value("Segment", segment.id.uuidString)
                 )
-                .foregroundStyle(segment.isNegative ? OttyTheme.warning : OttyTheme.numberAccent)
+                .foregroundStyle(segment.isNegative ? OttyTheme.warning : OttyTheme.chartWhatIf)
                 .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: [2, 2]))
 
                 LineMark(
@@ -264,7 +282,7 @@ struct WhatIfExplorerView: View {
                     y: .value("Liquid", segment.endValue),
                     series: .value("Segment", segment.id.uuidString)
                 )
-                .foregroundStyle(segment.isNegative ? OttyTheme.warning : OttyTheme.numberAccent)
+                .foregroundStyle(segment.isNegative ? OttyTheme.warning : OttyTheme.chartWhatIf)
                 .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: [2, 2]))
             }
             ForEach(coloredSegments(from: currentLiquidSeries)) { segment in
@@ -330,21 +348,21 @@ struct WhatIfExplorerView: View {
             HStack(spacing: 14) {
                 HStack(spacing: 4) {
                     RoundedRectangle(cornerRadius: 1).fill(Color.black).frame(width: 12, height: 2.5)
-                    Text("Current plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Your plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 HStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 1).fill(OttyTheme.numberAccent).frame(width: 12, height: 2.5)
+                    RoundedRectangle(cornerRadius: 1).fill(OttyTheme.chartWhatIf).frame(width: 12, height: 2.5)
                     Text("What if").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
             }
             HStack(spacing: 14) {
                 HStack(spacing: 4) {
                     DashedSwatch(color: .black)
-                    Text("Current liquid + income").font(.caption).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Your plan, liquid + income").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 HStack(spacing: 4) {
-                    DashedSwatch(color: OttyTheme.numberAccent)
-                    Text("What if liquid + income").font(.caption).foregroundStyle(OttyTheme.textSecondary)
+                    DashedSwatch(color: OttyTheme.chartWhatIf)
+                    Text("What if, liquid + income").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
             }
         }
@@ -352,54 +370,15 @@ struct WhatIfExplorerView: View {
 
     // MARK: - Outcome summary
 
-    private var balanceDelta: Double {
-        whatIfResult.endingBalance - viewModel.result.endingBalance
-    }
-
-    private var finalYear: Int {
-        currentYear + (viewModel.result.yearByYear.map(\.yearIndex).max() ?? viewModel.profile.household.totalPlanYears)
-    }
-
     private var outcomeSummary: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Ending balance in \(finalYear.formatted(.number.grouping(.never)))").ottyEyebrow()
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Current plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(viewModel.result.endingBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
-                        .font(.system(size: 20, weight: .bold, design: .serif))
-                        .foregroundStyle(OttyTheme.textPrimary)
-                }
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .foregroundStyle(OttyTheme.textSecondary.opacity(0.5))
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("What if").font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(whatIfResult.endingBalance, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
-                        .font(.system(size: 20, weight: .bold, design: .serif))
-                        .foregroundStyle(OttyTheme.numberAccent)
-                }
-            }
-
-            if hasChanges && abs(balanceDelta) > 1 {
-                HStack(spacing: 4) {
-                    Image(systemName: balanceDelta >= 0 ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                    Text("\(balanceDelta >= 0 ? "+" : "-")\(abs(balanceDelta), format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) vs. your current plan")
-                }
-                .font(.caption.bold())
-                .foregroundStyle(balanceDelta >= 0 ? OttyTheme.primary : OttyTheme.warning)
-            }
-
-            if let statusMessage {
-                Text(statusMessage)
-                    .font(.caption)
-                    .foregroundStyle(OttyTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .ottyCard()
+        PlanComparisonCard(
+            planResult: viewModel.result,
+            whatIfName: "What if",
+            whatIfResult: whatIfResult,
+            household: viewModel.profile.household,
+            isChanged: hasChanges,
+            statusMessage: statusMessage
+        )
     }
 
     private var statusMessage: String? {
@@ -499,12 +478,12 @@ struct WhatIfExplorerView: View {
             Picker("Claiming Age", selection: Binding(
                 get: { currentSelection },
                 set: { newValue in
-                    ssClaimingAges[source.id] = newValue
+                    ssClaimingAges[source.id] = newValue == source.socialSecurityClaimingAge ? nil : newValue
                     recompute()
                 }
             )) {
-                ForEach(SocialSecurityClaimingAge.allCases) { age in
-                    Text(age.label).tag(age)
+                ForEach(claimingAges(for: source)) { age in
+                    Text("At \(age.rawValue)").tag(age)
                 }
             }
             .pickerStyle(.segmented)
@@ -513,38 +492,66 @@ struct WhatIfExplorerView: View {
 
     // MARK: - Real estate lever
 
+    private func plannedSale(of asset: Asset) -> HomeSale {
+        viewModel.planProfile.plannedSaleYear(of: asset.id).map { .sell(year: max($0, currentYear)) } ?? .keep
+    }
+
+    private func setSale(_ sale: HomeSale, for asset: Asset) {
+        homeSales[asset.id] = sale == plannedSale(of: asset) ? nil : sale
+    }
+
     private func realEstateSlider(for asset: Asset) -> some View {
-        let saleYearRange = Double(currentYear)...Double(currentYear + viewModel.profile.household.totalPlanYears)
-        let currentValue = realEstateSaleYears[asset.id] ?? Double(asset.plannedSaleYear ?? currentYear + 10)
+        let sale = homeSales[asset.id] ?? plannedSale(of: asset)
+        let years = currentYear...maxPlanYear
+        let saleYear: Int? = if case .sell(let year) = sale { year } else { nil }
         return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(asset.name)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(OttyTheme.textPrimary)
-                Spacer()
-                Text("Sell in \(Int(currentValue).formatted(.number.grouping(.never)))")
-                    .font(.caption.bold())
-                    .foregroundStyle(OttyTheme.textSecondary)
-            }
-            Slider(
-                value: Binding(
-                    get: { currentValue },
-                    set: { realEstateSaleYears[asset.id] = $0 }
-                ),
-                in: saleYearRange,
-                step: 1,
-                onEditingChanged: { editing in
-                    if !editing { recompute() }
+            Toggle(isOn: Binding(
+                get: { saleYear != nil },
+                set: { isOn in
+                    if isOn {
+                        if case .sell(let year) = plannedSale(of: asset) {
+                            setSale(.sell(year: year), for: asset)
+                        } else {
+                            setSale(.sell(year: min(currentYear + 10, years.upperBound)), for: asset)
+                        }
+                    } else {
+                        setSale(.keep, for: asset)
+                    }
+                    recompute()
                 }
-            )
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(asset.name)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(OttyTheme.textPrimary)
+                    Text(saleYear.map { "Sell in \(String($0))" } ?? "Keep it")
+                        .font(.caption)
+                        .foregroundStyle(OttyTheme.textSecondary)
+                }
+            }
             .tint(OttyTheme.primary)
+
+            if let saleYear {
+                Slider(
+                    value: Binding(
+                        get: { Double(saleYear) },
+                        set: { setSale(.sell(year: Int($0)), for: asset) }
+                    ),
+                    in: Double(years.lowerBound)...Double(max(years.upperBound, years.lowerBound + 1)),
+                    step: 1,
+                    onEditingChanged: { editing in
+                        if !editing { recompute() }
+                    }
+                )
+                .tint(OttyTheme.primary)
+            }
         }
     }
 
     // MARK: - Recompute
 
     private func buildWhatIfProfile() -> FinancialProfile {
-        var profile = viewModel.profile
+        var profile = viewModel.planProfile
         if let stopAge {
             profile = ProjectionEngine.profile(profile, retiringAt: Int(stopAge))
         }
@@ -553,22 +560,15 @@ struct WhatIfExplorerView: View {
         profile.spending.variableMonthlySpending = max(viewModel.profile.spending.variableMonthlySpending * multiplier, 0)
 
         for index in profile.incomeSources.indices {
-            let source = profile.incomeSources[index]
-            if source.incomeType == .socialSecurity,
-               let overrideAge = ssClaimingAges[source.id],
-               let fraMonthly = source.socialSecurityFRAMonthlyBenefit {
-                // The engine reads annualAmount directly — it does NOT
-                // recompute from claimingAge/FRA benefit automatically, so
-                // that recomputation has to happen here explicitly.
-                profile.incomeSources[index].annualAmount = fraMonthly * overrideAge.benefitMultiplier * 12
-                profile.incomeSources[index].socialSecurityClaimingAge = overrideAge
+            if let age = ssClaimingAges[profile.incomeSources[index].id] {
+                profile.incomeSources[index].claim(at: age)
             }
         }
 
-        for index in profile.assets.indices {
-            let asset = profile.assets[index]
-            if let overrideYear = realEstateSaleYears[asset.id] {
-                profile.assets[index].plannedSaleYear = Int(overrideYear)
+        for (assetID, sale) in homeSales {
+            switch sale {
+            case .keep: profile.setSaleYear(nil, of: assetID)
+            case .sell(let year): profile.setSaleYear(year, of: assetID)
             }
         }
 

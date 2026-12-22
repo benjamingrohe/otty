@@ -956,12 +956,23 @@ struct AssetRunwayCard: View {
             default: threshold = 0
             }
 
+            // Nothing to run out: it starts at or below the cushion already.
+            if asset.balance <= threshold {
+                return AssetRunoutInfo(
+                    id: asset.id,
+                    name: asset.name,
+                    category: asset.category,
+                    statusLabel: threshold > 0 ? "Below your cushion now" : "Empty",
+                    isDepleted: false
+                )
+            }
+
             if let estimate = Self.estimateRunOut(assetID: asset.id, threshold: threshold, yearByYear: result.yearByYear, currentYear: currentYear) {
                 return AssetRunoutInfo(
                     id: asset.id,
                     name: asset.name,
                     category: asset.category,
-                    statusLabel: "~\(estimate)",
+                    statusLabel: estimate == "this year" ? "This year" : "~\(estimate)",
                     isDepleted: true
                 )
             } else {
@@ -985,6 +996,9 @@ struct AssetRunwayCard: View {
             guard yearEnd <= threshold else { continue }
 
             let calendarYear = currentYear + year.yearIndex
+            // The projection counts in whole years from this January, so a month in the current
+            // year could already be behind us.
+            guard year.yearIndex > 0 else { return "this year" }
             guard yearStart > threshold else {
                 // Already at/below the threshold at the start of this year.
                 return "\(monthNames[0]) \(calendarYear)"

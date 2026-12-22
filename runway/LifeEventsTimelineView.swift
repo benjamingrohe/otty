@@ -77,16 +77,15 @@ struct TimelineFact: Identifiable {
 
 /// Derives the existing financial facts worth showing alongside new life
 /// events — Social Security claiming per income source, work income end
-/// ages (skipping any income that continues after retirement), a single
-/// 401(k)/IRA penalty-free-withdrawal fact if any such asset exists, and
+/// ages (skipping any income that continues after retirement), when each
+/// owner's 401(k)/IRA opens up without a penalty, and
 /// any real estate asset that already has a planned sale year set
 /// elsewhere in the app. Ages convert to calendar years via each source's
-/// own owner — falling back to the household's youngest person when
-/// unowned (joint), since that's the same reference age used elsewhere
-/// (e.g. the retirement-age solver).
+/// own owner — falling back to the first person when unowned (joint),
+/// the same as the projection does.
 func existingTimelineFacts(profile: FinancialProfile, currentYear: Int) -> [TimelineFact] {
     var facts: [TimelineFact] = []
-    let fallbackAge = profile.household.simulationStartAge
+    let fallbackAge = profile.household.people.first?.currentAge ?? profile.household.simulationStartAge
 
     func age(for ownerID: UUID?) -> Int {
         profile.household.people.first(where: { $0.id == ownerID })?.currentAge ?? fallbackAge
@@ -108,12 +107,16 @@ func existingTimelineFacts(profile: FinancialProfile, currentYear: Int) -> [Time
         }
     }
 
-    if profile.country.retirementAccountUnlockAge > 0, profile.assets.contains(where: { $0.category == .retirement401k }) {
-        // 59½ is the standard IRS penalty-free age; rounded up to 60 since
-        // this timeline places things on whole years. Not tied to any one
-        // specific asset, so not editable.
-        let year = currentYear + (60 - fallbackAge)
-        facts.append(TimelineFact(icon: "🔓", label: "401(k)/IRA penalty-free withdrawals", calendarYear: year))
+    if profile.country.retirementAccountUnlockAge > 0 {
+        // 59½ is the standard IRS penalty-free age; rounded up to 60 since this timeline places
+        // things on whole years. Each owner's accounts open when that person gets there. Not tied
+        // to any one specific asset, so not editable.
+        let owners = Set(profile.assets.filter { $0.category == .retirement401k }.map(\.ownerID))
+        let unlockYears = Dictionary(grouping: owners) { currentYear + profile.country.retirementAccountUnlockAge - age(for: $0) }
+        for (year, ownerIDs) in unlockYears {
+            let named = unlockYears.count > 1 ? "\(ownerIDs.map { profile.ownerName(for: $0) }.sorted().joined(separator: " and "))'s " : ""
+            facts.append(TimelineFact(icon: "🔓", label: named + "401(k)/IRA penalty-free withdrawals", calendarYear: year))
+        }
     }
 
     for asset in profile.assets where asset.category == .realEstate {

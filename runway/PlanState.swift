@@ -147,27 +147,28 @@ nonisolated struct WayThrough: Identifiable {
 
 nonisolated enum PlanStateCalculator {
 
+    /// The one plan Home, the charts, the check-in and the what-ifs all describe: the person stops
+    /// at their target, or at the earliest age that works if they want to stop as soon as they can,
+    /// or as entered when no age is in play.
+    static func plan(for profile: FinancialProfile, earliestAge: Int?) -> (profile: FinancialProfile, framing: PlanStateSummary.Framing) {
+        if let stated = profile.goal.statedTargetAge {
+            let range = profile.household.retirementAgeRange
+            let target = min(max(stated, range.lowerBound), range.upperBound)
+            return (ProjectionEngine.profile(profile, retiringAt: target), .target(target))
+        }
+        if profile.goal.retirementIntent == .asSoonAsPossible, let earliest = earliestAge {
+            return (ProjectionEngine.profile(profile, retiringAt: earliest), .earliest(earliest))
+        }
+        return (profile, .lasts)
+    }
+
     static func summarize(profile: FinancialProfile, currentYear: Int, earliestAge: Int?) -> PlanStateSummary {
         let currentAge = profile.household.people.first?.currentAge ?? profile.household.simulationStartAge
         let endAge = profile.household.people.first?.lifeExpectancy ?? 85
         let isInheritance = profile.goal.goalType == .leaveInheritance
         let goalAmount = isInheritance ? profile.goal.inheritanceAmount : 0
 
-        // The plan the headline is about: stopping at their target, at the earliest age, or as entered.
-        let framing: PlanStateSummary.Framing
-        let planProfile: FinancialProfile
-        if let stated = profile.goal.statedTargetAge {
-            let range = profile.household.retirementAgeRange
-            let target = min(max(stated, range.lowerBound), range.upperBound)
-            framing = .target(target)
-            planProfile = ProjectionEngine.profile(profile, retiringAt: target)
-        } else if profile.goal.retirementIntent == .asSoonAsPossible, let earliest = earliestAge {
-            framing = .earliest(earliest)
-            planProfile = ProjectionEngine.profile(profile, retiringAt: earliest)
-        } else {
-            framing = .lasts
-            planProfile = profile
-        }
+        let (planProfile, framing) = plan(for: profile, earliestAge: earliestAge)
 
         let result = ProjectionEngine.project(profile: planProfile)
         let lastYear = result.yearByYear.last
@@ -425,11 +426,12 @@ nonisolated enum PlanStateCalculator {
         }()
         if let fromAge, fromAge <= endAge {
             let scan = ProjectionEngine.scanRetirementAges(profile: profile, ages: fromAge...endAge, stopAtFirstWorking: true)
-            if let age = scan.earliestWorkingAge {
-                ways.append(WayThrough(title: "Stop working at \(age)", detail: "\(age - fromAge + 1) more year\(age - fromAge + 1 == 1 ? "" : "s") of your current income.", result: "Works", works: true, isBigChange: age - fromAge >= 5))
+            if let age = scan.earliestWorkingAge, let outcome = scan.outcome(at: age) {
+                ways.append(keepWorking(outcome, title: "Stop working at \(age)", detail: "\(age - fromAge + 1) more year\(age - fromAge + 1 == 1 ? "" : "s") of your current income.", isBigChange: age - fromAge >= 5))
             }
         } else if let earliest = earliestAge, earliest > currentAge {
-            ways.append(WayThrough(title: "Keep working until \(earliest)", detail: "The earliest age every year is paid for.", result: "Works", works: true, isBigChange: earliest - currentAge >= 8))
+            let outcome = ProjectionEngine.evaluateRetirement(profile: profile, at: earliest)
+            ways.append(keepWorking(outcome, title: "Keep working until \(earliest)", detail: "The earliest age your money lasts to the end.", isBigChange: earliest - currentAge >= 8))
         }
 
         // Spend less.
@@ -489,6 +491,17 @@ nonisolated enum PlanStateCalculator {
         return Array(ways.prefix(3))
     }
 
+    /// Working longer only "works" if every year is paid for, the working years included.
+    private static func keepWorking(_ outcome: RetirementAgeOutcome, title: String, detail: String, isBigChange: Bool) -> WayThrough {
+        WayThrough(
+            title: title,
+            detail: detail,
+            result: outcome.earlierGapAge.map { "Cash still runs short at \($0)" } ?? "Works",
+            works: outcome.works && outcome.earlierGapAge == nil,
+            isBigChange: isBigChange
+        )
+    }
+
     // MARK: - Formatting
 
     static func money(_ value: Double) -> String {
@@ -499,9 +512,11 @@ nonisolated enum PlanStateCalculator {
     static func compactMoney(_ value: Double) -> String {
         let v = abs(value)
         let sign = value < 0 ? "−" : ""
-        let symbol = AppCurrency.symbol
-        if v >= 1_000_000 { return sign + symbol + String(format: v >= 10_000_000 ? "%.1fM" : "%.2fM", v / 1_000_000) }
-        if v >= 10_000 { return sign + symbol + "\(Int((v / 1_000).rounded()))k" }
+        if v >= 1_000_000 {
+            let millions = (v / 1_000_000).formatted(.number.precision(.fractionLength(v >= 10_000_000 ? 1 : 2)))
+            return sign + AppCurrency.withSymbol(millions + "M")
+        }
+        if v >= 10_000 { return sign + AppCurrency.withSymbol("\(Int((v / 1_000).rounded()))k") }
         return sign + money(v)
     }
 

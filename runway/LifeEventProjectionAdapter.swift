@@ -40,7 +40,8 @@ nonisolated enum LifeEventProjectionAdapter {
             guard netMonthlyImpact != 0 else { continue }
 
             let startAge = referenceAge + yearIndex
-            let endAge: Int? = event.durationYears.map { startAge + $0 }
+            // The engine counts the end age itself, so 4 years from age 50 run through 53.
+            let endAge: Int? = event.durationYears.map { startAge + max($0, 1) - 1 }
 
             if netMonthlyImpact > 0 {
                 modifiedProfile.incomeSources.append(IncomeSource(
@@ -75,15 +76,11 @@ nonisolated enum LifeEventProjectionAdapter {
     /// - A home sale tied to a property sets that property's sale year
     ///   (the engine already knows how to sell it, pay the mortgage and tax),
     ///   instead of dropping the equity in as loose cash.
-    /// - startCalendarYear is the first simulated year (a scenario segment can
-    ///   start later than today); inflationYearsAlreadyApplied scales the
-    ///   monthly amounts, which are entered in today's money, to that segment.
-    static func planned(_ profile: FinancialProfile, startCalendarYear: Int, inflationYearsAlreadyApplied: Int = 0) -> Applied? {
+    static func planned(_ profile: FinancialProfile, currentYear: Int) -> Applied? {
         let planned = profile.lifeEventsPlan.events.filter { $0.inPlan }
         guard !planned.isEmpty else { return nil }
         var base = profile
         base.lifeEventsPlan.events.removeAll { $0.inPlan }
-        let scale = pow(1 + profile.spending.annualInflationRate, Double(max(inflationYearsAlreadyApplied, 0)))
 
         var events: [LifeEvent] = []
         for original in planned {
@@ -94,14 +91,11 @@ nonisolated enum LifeEventProjectionAdapter {
                 base.assets[index].plannedSaleYear = event.calendarYear
                 event.oneTimeImpact = 0
             }
-            event.monthlyIncomeChange *= scale
-            event.monthlyFixedCostChange *= scale
-            event.monthlyVariableSpendingChange *= scale
             events.append(event)
         }
 
-        let applied = apply(events: events, to: base, currentYear: startCalendarYear)
-        // A one-time amount from a year that is already behind this segment has happened.
+        let applied = apply(events: events, to: base, currentYear: currentYear)
+        // A one-time amount from a year that is already behind us has happened.
         let cash = applied.oneTimeCashEvents.filter { $0.key >= 0 }
         return Applied(profile: applied.profile, oneTimeCashEvents: cash)
     }
