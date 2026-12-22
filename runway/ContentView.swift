@@ -31,14 +31,35 @@ struct ContentView: View {
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
-            if newPhase != .active {
+            if newPhase == .active {
+                viewModel.advanceAgesIfNeeded()
+            } else {
                 viewModel.save()
             }
         }
-        .alert("We couldn't load your saved plan", isPresented: $viewModel.loadFailedWithCorruptData) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text("Your data hasn't been lost or overwritten — it's still safely on your device. To protect it, the app won't save any changes until this is resolved. Please reach out via Feedback in your Profile tab so we can help recover it.")
+        .alert(
+            viewModel.loadProblem == .restoredFromBackup ? "We restored your plan" : "We couldn't open your saved plan",
+            isPresented: Binding(
+                get: { viewModel.loadProblem != nil },
+                set: { if !$0 { viewModel.loadProblem = nil } }
+            ),
+            presenting: viewModel.loadProblem
+        ) { problem in
+            switch problem {
+            case .restoredFromBackup:
+                Button("OK", role: .cancel) { }
+            case .unreadable:
+                Button("Send feedback") { FeedbackMail.open(subject: "Otty can't open my plan") }
+                Button("Set up again") { viewModel.startOverKeepingDamagedFile() }
+                Button("Not now", role: .cancel) { }
+            }
+        } message: { problem in
+            switch problem {
+            case .restoredFromBackup:
+                Text("Your last save was damaged, so we opened the one before it. Please check that your latest changes are there.")
+            case .unreadable:
+                Text("Your file is still on this device and nothing has been overwritten. Send us feedback and we'll help you get it back, or set up again: we keep the old file either way. Until then, changes aren't saved.")
+            }
         }
     }
 }

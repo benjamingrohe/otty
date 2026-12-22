@@ -132,19 +132,6 @@ struct AddIncomeSheet: View {
         return false
     }
 
-    /// Only true when there's at least one OTHER general-type income
-    /// source already saved — this is what gates whether the
-    /// "continues after retirement" toggle is shown at all. The first
-    /// general source someone ever adds never sees this; it only becomes
-    /// relevant once there's genuine ambiguity to resolve.
-    private var otherGeneralIncomeSourcesExist: Bool {
-        let currentID: UUID? = {
-            if case .edit(let source) = context { return source.id }
-            return nil
-        }()
-        return viewModel.profile.incomeSources.contains { $0.incomeType == .general && $0.id != currentID }
-    }
-
     private var computedSocialSecurityAnnualAmount: Double {
         isSpain
             ? fraMonthlyBenefit * viewModel.profile.country.publicPensionPaymentsPerYear
@@ -201,8 +188,25 @@ struct AddIncomeSheet: View {
 
     private var generalSection: some View {
         Group {
+            // Asked every time, also for the first income: someone living on a pension would
+            // otherwise be told to keep working for it.
+            Section {
+                Picker("What kind of income is it?", selection: $continuesAfterRetirement) {
+                    Text("From a job").tag(false)
+                    Text("Pension, rent or other").tag(true)
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text("What kind of income is it?")
+            } footer: {
+                Text(continuesAfterRetirement
+                     ? "It keeps coming in, whether you're working or not."
+                     : "It ends when you stop working.")
+            }
+
             Section("Name") {
-                TextField("e.g. Rental Income, Pension", text: $name)
+                TextField(continuesAfterRetirement ? "e.g. Rental Income, Pension" : "e.g. Salary", text: $name)
                     .foregroundStyle(OttyTheme.textPrimary)
             }
 
@@ -223,13 +227,6 @@ struct AddIncomeSheet: View {
                 }
             }
 
-            if otherGeneralIncomeSourcesExist {
-                Section {
-                    Toggle("Continues even after I retire", isOn: $continuesAfterRetirement)
-                } footer: {
-                    Text("Turn this on for income that keeps coming in regardless of whether you're working — a pension already in payout, rental income, and similar. Leave it off for income tied to a job.")
-                }
-            }
         }
     }
 

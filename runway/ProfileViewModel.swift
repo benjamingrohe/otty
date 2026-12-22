@@ -368,6 +368,8 @@ class ProfileViewModel {
     /// Replaces the active profile with a saved scenario's snapshot.
     func loadScenario(_ scenario: SavedScenario) {
         profile = scenario.profile
+        // It may have been saved in an earlier year.
+        profile.advanceAges(to: Self.currentYear, enteredIn: Calendar.current.component(.year, from: scenario.savedDate))
         notifyDataChanged()
         save()
     }
@@ -771,7 +773,9 @@ class ProfileViewModel {
     var profileFingerprint: Int {
         var hasher = Hasher()
         if let data = try? Self.fingerprintEncoder.encode(profile) {
-            hasher.combine(data)
+            // Byte by byte: Data's own hashing only looks at the first 80 bytes and the length, so
+            // changing a balance from 520,000 to 250,000 would go unnoticed.
+            data.withUnsafeBytes { hasher.combine(bytes: $0) }
         }
         hasher.combine(Calendar.current.component(.year, from: Date()))
         return hasher.finalize()
@@ -783,22 +787,40 @@ class ProfileViewModel {
         return encoder
     }()
 
-    @ObservationIgnored private var cachedResult: (fingerprint: Int, value: ProjectionResult)?
+    /// The plan Home describes (see `PlanStateCalculator.plan`) and its projection.
+    private struct CurrentPlan {
+        var profile: FinancialProfile
+        var result: ProjectionResult
+    }
 
-    /// The projection for the current profile. Cheap to read as often as a view likes: it is only
-    /// recalculated when the profile (or the year) has actually changed.
-    var result: ProjectionResult {
+    @ObservationIgnored private var cachedPlan: (fingerprint: Int, value: CurrentPlan)?
+
+    private var currentPlan: CurrentPlan {
         let fingerprint = profileFingerprint
-        if let cached = cachedResult, cached.fingerprint == fingerprint {
+        if let cached = cachedPlan, cached.fingerprint == fingerprint {
             return cached.value
         }
         #if DEBUG
         print("Projection recalculated (cache miss) — expect this once per change to your data, not per screen draw.")
         #endif
-        let fresh = ProjectionEngine.project(profile: profile)
-        cachedResult = (fingerprint, fresh)
+        // The earliest age is only needed (and only solved for) when they want to stop as soon as they can.
+        let needsEarliest = profile.goal.retirementIntent == .asSoonAsPossible
+        let earliest = needsEarliest ? ProjectionEngine.solveEarliestRetirementAge(for: profile) : nil
+        let planProfile = PlanStateCalculator.plan(for: profile, earliestAge: earliest).profile
+        let fresh = CurrentPlan(profile: planProfile, result: ProjectionEngine.project(profile: planProfile))
+        cachedPlan = (fingerprint, fresh)
         return fresh
     }
+
+    /// The profile with work ending when the plan says it does (the target age, for someone who has
+    /// one). Use it with `result`, and as the starting point of any what-if. For showing or editing
+    /// what the person entered, use `profile`.
+    var planProfile: FinancialProfile { currentPlan.profile }
+
+    /// The projection of the plan Home describes, so every chart and total agrees with Home. Cheap to
+    /// read as often as a view likes: it is only recalculated when the profile (or the year) has
+    /// actually changed.
+    var result: ProjectionResult { currentPlan.result }
 
     /// The expensive extras on Home (retirement-age solver, plan tip, spending-room solver),
     /// calculated off the main thread. nil only until the first calculation finishes; after that it
@@ -877,27 +899,27 @@ class ProfileViewModel {
         defer { if homeAnalysisInFlight == fingerprint { homeAnalysisInFlight = nil } }
 
         let profileSnapshot = profile
-        let resultSnapshot = result
         let year = Calendar.current.component(.year, from: Date())
-        // Read here, on the main actor, so the background closure doesn't touch main-actor-isolated
-        // conformances (RunwayStatus's ==) — a Swift 6 error otherwise.
-        let status = resultSnapshot.status
-        let isGreen = (status == .green)
 
         #if DEBUG
         let started = CFAbsoluteTimeGetCurrent()
         #endif
 
-        let analysis = await Task.detached(priority: .userInitiated) {
-            let summary = RetirementAgeCalculator.summarize(profile: profileSnapshot, result: resultSnapshot, currentYear: year)
+        let (analysis, plan) = await Task.detached(priority: .userInitiated) {
+            let asEntered = ProjectionEngine.project(profile: profileSnapshot)
+            let summary = RetirementAgeCalculator.summarize(profile: profileSnapshot, result: asEntered, currentYear: year)
+            let planProfile = PlanStateCalculator.plan(for: profileSnapshot, earliestAge: summary.retirementAge).profile
+            let planResult = ProjectionEngine.project(profile: planProfile)
+            var isGreen = false
+            if case .green = planResult.status { isGreen = true }
             let plan = PlanStateCalculator.summarize(profile: profileSnapshot, currentYear: year, earliestAge: summary.retirementAge)
-            return HomeAnalysis(
-                status: status,
+            let analysis = HomeAnalysis(
+                status: planResult.status,
                 retirementSummary: summary,
-                summaryTip: PlanTipsEngine.summaryTip(profile: profileSnapshot, result: resultSnapshot, currentYear: year),
+                summaryTip: PlanTipsEngine.summaryTip(profile: planProfile, result: planResult, currentYear: year),
                 // Only ever shown for a fully on-track plan, so don't pay for the solver otherwise.
                 monthlySpendingAdjustment: isGreen
-                    ? ProjectionEngine.solveMonthlySpendingAdjustment(for: profileSnapshot)
+                    ? ProjectionEngine.solveMonthlySpendingAdjustment(for: planProfile)
                     : 0,
                 ladder: RetirementLadderCalculator.build(
                     profile: profileSnapshot,
@@ -906,10 +928,11 @@ class ProfileViewModel {
                 ),
                 planState: plan,
                 exploring: ExploringCalculator.summarize(
-                    profile: profileSnapshot,
+                    profile: planProfile,
                     endAge: plan.endAge
                 )
             )
+            return (analysis, CurrentPlan(profile: planProfile, result: planResult))
         }.value
 
         #if DEBUG
@@ -919,6 +942,7 @@ class ProfileViewModel {
         // If the data changed while this was computing, a newer calculation is responsible for
         // publishing. Discarding this one is what keeps stale numbers from ever being shown as current.
         guard fingerprint == profileFingerprint else { return }
+        cachedPlan = (fingerprint, plan)
         homeAnalysis = analysis
         homeAnalysisFingerprint = fingerprint
     }
@@ -942,57 +966,31 @@ class ProfileViewModel {
         result.endingBalance
     }
 
-    /// Positive = extra amount you could spend per month and still meet your goal.
-    /// Negative = amount you'd need to cut per month to meet your goal.
-    var monthlySpendingAdjustment: Double {
-        ProjectionEngine.solveMonthlySpendingAdjustment(for: profile)
-    }
-
     var monthlyBudget: Double {
-        profile.spending.currentAnnualSpending / 12
+        profile.currentMonthlyFixedCosts + profile.spending.variableMonthlySpending
     }
 
     /// Sum of currently-active fixed expenses this month, at today's rates (no
     /// inflation projection). Lets the monthly check-in ask only for variable
     /// spending, computing the full total automatically.
-    var currentMonthlyFixedTotal: Double {
-        let referenceAge = profile.household.people.first?.currentAge ?? 0
-        return profile.spending.fixedExpenses
-            .filter { $0.endAge == nil || referenceAge <= $0.endAge! }
-            .reduce(0) { $0 + $1.monthlyAmount }
-    }
-
-    var monthlyIncomeEstimate: Double {
-        let referencePerson = profile.household.people.first
-        let annual = profile.incomeSources
-            .filter { source in
-                let owner = source.ownerID.flatMap { id in
-                    profile.household.people.first(where: { $0.id == id })
-                } ?? referencePerson
-                guard let owner else { return false }
-                return owner.currentAge >= source.startAge && (source.endAge == nil || owner.currentAge <= source.endAge!)
-            }
-            .reduce(0) { $0 + $1.annualAmount }
-        return annual / 12
-    }
+    var currentMonthlyFixedTotal: Double { profile.currentMonthlyFixedCosts }
 
     // MARK: - Persistence
 
-    private static var stateFileURL: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("Runway", isDirectory: true)
-        if !FileManager.default.fileExists(atPath: dir.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        }
-        return dir.appendingPathComponent("state.json")
+    /// The folder everything is saved in. Tests pass their own.
+    private let storageDirectory: URL
+
+    private static var defaultStorageDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("Runway", isDirectory: true)
     }
+
+    private var stateFileURL: URL { storageDirectory.appendingPathComponent("state.json") }
 
     /// A simple, rotating backup of the last known-good save, written just
     /// before each new save — a cheap safety net independent of load()'s
     /// own protections, in case a future issue ever slips past those too.
-    private static var stateBackupURL: URL {
-        stateFileURL.deletingLastPathComponent().appendingPathComponent("state.backup.json")
-    }
+    private var stateBackupURL: URL { storageDirectory.appendingPathComponent("state.backup.json") }
 
     /// True when a saved state file exists on disk but failed to load —
     /// the file itself couldn't be read, or its contents didn't decode.
@@ -1001,9 +999,23 @@ class ProfileViewModel {
     /// clear, honest message rather than silently presenting onboarding as
     /// if the person had never used the app. See save()'s own guard below
     /// for why this flag matters even more than the message it enables.
-    var loadFailedWithCorruptData: Bool = false
+    ///
+    /// Only `load()` and `startOverKeepingDamagedFile()` change this. Closing the message on screen must
+    /// not: that used to lift the guard, and the next save replaced the person's data with an empty plan.
+    private(set) var loadFailedWithCorruptData: Bool = false
 
-    init() {
+    /// What to tell the person after a saved plan couldn't be read. nil once they've seen it.
+    enum LoadProblem {
+        /// The last save was damaged; the one before it was fine and is in use now.
+        case restoredFromBackup
+        /// Neither could be read. Nothing is saved until they choose what to do.
+        case unreadable
+    }
+    var loadProblem: LoadProblem?
+
+    init(storageDirectory: URL? = nil) {
+        self.storageDirectory = storageDirectory ?? Self.defaultStorageDirectory
+        try? FileManager.default.createDirectory(at: self.storageDirectory, withIntermediateDirectories: true)
         #if DEBUG
         LegacyDecodeCheck.run()
         Task.detached(priority: .utility) { RetirementScanCheck.run() }
@@ -1024,13 +1036,16 @@ class ProfileViewModel {
             return
         }
 
+        // A plan being saved for the first time gets the year its ages belong to.
+        if profile.household.agesAsOfYear == nil { profile.advanceAges(to: Self.currentYear) }
+
         // Keep one rotating backup of whatever was last saved, made right
         // before writing the new version — a recovery point that costs
         // almost nothing and doesn't depend on this guard being sufficient
         // on its own.
-        if FileManager.default.fileExists(atPath: Self.stateFileURL.path) {
-            try? FileManager.default.removeItem(at: Self.stateBackupURL)
-            try? FileManager.default.copyItem(at: Self.stateFileURL, to: Self.stateBackupURL)
+        if FileManager.default.fileExists(atPath: stateFileURL.path) {
+            try? FileManager.default.removeItem(at: stateBackupURL)
+            try? FileManager.default.copyItem(at: stateFileURL, to: stateBackupURL)
         }
 
         let state = PersistedAppState(
@@ -1053,7 +1068,7 @@ class ProfileViewModel {
         )
         do {
             let data = try JSONEncoder().encode(state)
-            try data.write(to: Self.stateFileURL, options: .atomic)
+            try data.write(to: stateFileURL, options: .atomic)
         } catch {
             print("Failed to save Runway state: \(error)")
         }
@@ -1064,39 +1079,98 @@ class ProfileViewModel {
         // No file at all is a genuine, ordinary fresh install — nothing
         // wrong here, just proceed with the empty defaults every property
         // already has.
-        guard FileManager.default.fileExists(atPath: Self.stateFileURL.path) else { return }
+        guard FileManager.default.fileExists(atPath: stateFileURL.path) else { return }
 
         do {
-            let data = try Data(contentsOf: Self.stateFileURL)
-            let state = try JSONDecoder().decode(PersistedAppState.self, from: data)
-            profile = state.profile
-            hasCompletedOnboarding = state.hasCompletedOnboarding
-            monthlySpendingHistory = state.monthlySpendingHistory
-            currentMonthActualIncome = state.currentMonthActualIncome
-            lastCompletedCheckInMonth = state.lastCompletedCheckInMonth
-            lastDismissedCheckInMonth = state.lastDismissedCheckInMonth
-            skippedCheckInMonth = state.skippedCheckInMonth
-            checkInStreak = state.checkInStreak
-            journeyStartMonth = state.journeyStartMonth
-            completedCheckInMonths = state.completedCheckInMonths
-            checkInNotificationsEnabled = state.checkInNotificationsEnabled
-            savedScenarios = state.savedScenarios
-            projectionHistory = state.projectionHistory
-            assetHistory = state.assetHistory
-            showPeerComparison = state.showPeerComparison
-            highestMilestoneCelebrated = state.highestMilestoneCelebrated
-        } catch {
-            // A file exists but couldn't be read or decoded — this is NOT
-            // a fresh install, and must never be treated like one. Every
-            // in-memory property stays at its default, but critically,
-            // loadFailedWithCorruptData now blocks save() from ever
-            // overwriting the still-intact file this decode just failed
-            // against. The UI should observe this flag and tell the
-            // person plainly rather than silently walking them through
-            // onboarding as if nothing were wrong.
+            apply(try readState(at: stateFileURL), savedIn: savedYear(of: stateFileURL))
+        } catch let error as DecodingError {
+            // A file exists but its contents are damaged — this is NOT a fresh install, and must
+            // never be treated like one. The save before it is usually fine, so use that.
             print("Failed to load Runway state — a saved file exists but could not be decoded: \(error)")
+            // The damaged file is moved aside first, so that saving again can't copy it over the
+            // good backup. If that isn't possible, nothing is touched and saving stays blocked.
+            if let backup = try? readState(at: stateBackupURL), setAside(stateFileURL) {
+                apply(backup, savedIn: savedYear(of: stateBackupURL))
+                try? FileManager.default.copyItem(at: stateBackupURL, to: stateFileURL)
+                loadProblem = .restoredFromBackup
+            } else {
+                loadFailedWithCorruptData = true
+                loadProblem = .unreadable
+            }
+        } catch {
+            // The file couldn't be opened at all (the phone is locked, say). It may be perfectly
+            // fine, so don't replace it with anything; save() stays blocked.
+            print("Failed to read Runway state: \(error)")
             loadFailedWithCorruptData = true
+            loadProblem = .unreadable
         }
+    }
+
+    /// For a plan that can't be read: lets the person set up again, without deleting anything. The
+    /// unreadable files stay on the device under another name, so they can still be recovered.
+    func startOverKeepingDamagedFile() {
+        guard loadFailedWithCorruptData, setAside(stateFileURL) else { return }
+        if FileManager.default.fileExists(atPath: stateBackupURL.path) { _ = setAside(stateBackupURL) }
+        loadFailedWithCorruptData = false
+        loadProblem = nil
+    }
+
+    private func readState(at url: URL) throws -> PersistedAppState {
+        try JSONDecoder().decode(PersistedAppState.self, from: Data(contentsOf: url))
+    }
+
+    /// Renames a damaged file, e.g. "state.damaged-20261222-101500.json". Returns whether it worked.
+    private func setAside(_ url: URL) -> Bool {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let name = url.deletingPathExtension().lastPathComponent + ".damaged-\(formatter.string(from: Date())).json"
+        do {
+            try FileManager.default.moveItem(at: url, to: storageDirectory.appendingPathComponent(name))
+            return true
+        } catch {
+            print("Couldn't set a damaged file aside: \(error)")
+            return false
+        }
+    }
+
+    private func apply(_ state: PersistedAppState, savedIn year: Int?) {
+        profile = state.profile
+        hasCompletedOnboarding = state.hasCompletedOnboarding
+        monthlySpendingHistory = state.monthlySpendingHistory
+        currentMonthActualIncome = state.currentMonthActualIncome
+        lastCompletedCheckInMonth = state.lastCompletedCheckInMonth
+        lastDismissedCheckInMonth = state.lastDismissedCheckInMonth
+        skippedCheckInMonth = state.skippedCheckInMonth
+        checkInStreak = state.checkInStreak
+        journeyStartMonth = state.journeyStartMonth
+        completedCheckInMonths = state.completedCheckInMonths
+        checkInNotificationsEnabled = state.checkInNotificationsEnabled
+        savedScenarios = state.savedScenarios
+        projectionHistory = state.projectionHistory
+        assetHistory = state.assetHistory
+        showPeerComparison = state.showPeerComparison
+        highestMilestoneCelebrated = state.highestMilestoneCelebrated
+        advanceAgesIfNeeded(savedIn: year)
+    }
+
+    // MARK: - A new year
+
+    static var currentYear: Int { Calendar.current.component(.year, from: Date()) }
+
+    /// The year a file was last written: which year the ages in it belong to, for a plan saved
+    /// before Otty kept track of that.
+    private func savedYear(of url: URL) -> Int? {
+        let modified = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        return modified.map { Calendar.current.component(.year, from: $0) }
+    }
+
+    /// Everyone in the plan gets a year older on January 1. Called when a plan is loaded and whenever
+    /// the app comes back to the front, so it also works if the app stayed open over New Year.
+    func advanceAgesIfNeeded(savedIn savedYear: Int? = nil, currentYear: Int = ProfileViewModel.currentYear) {
+        guard !loadFailedWithCorruptData, profile.advanceAges(to: currentYear, enteredIn: savedYear) else { return }
+        notifyDataChanged()
+        save()
     }
 
     /// Debug tool: wipes all data and restarts onboarding from scratch — for

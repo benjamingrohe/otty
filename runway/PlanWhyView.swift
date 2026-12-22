@@ -47,7 +47,7 @@ struct PlanWhyView: View {
                         weakerMarketsCard(plan)
                     }
 
-                    TrajectoryCard(result: viewModel.result, currentYear: currentYear, profile: viewModel.profile, viewModel: viewModel)
+                    TrajectoryCard(result: viewModel.result, currentYear: currentYear, profile: viewModel.planProfile, viewModel: viewModel)
 
                     if viewModel.profile.goal.statedTargetAge == nil {
                         Button { showingTimingSheet = true } label: {

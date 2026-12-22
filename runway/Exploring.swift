@@ -4,7 +4,7 @@ import Foundation
 nonisolated struct ExploringItem: Identifiable, Equatable {
     let id: UUID
     let name: String
-    /// "From 2028" or "2028–2030".
+    /// "From 2028", "2028–2030" or "Only in 2028".
     let when: String
     /// "$80k more left at 85", "Money would run out at 81", "About the same as your plan".
     let difference: String
@@ -13,7 +13,8 @@ nonisolated struct ExploringItem: Identifiable, Equatable {
 }
 
 nonisolated enum ExploringCalculator {
-    /// The most recent saved what-ifs, each compared with the plan as entered.
+    /// The most recent saved what-ifs, each compared with the plan. Pass the plan Home
+    /// describes (`ProfileViewModel.planProfile`), so both sides stop working at the same age.
     static func summarize(profile: FinancialProfile, endAge: Int, limit: Int = 2) -> [ExploringItem] {
         let scenarios = profile.savedLifeScenarios.sorted { $0.createdDate > $1.createdDate }.prefix(limit)
         guard !scenarios.isEmpty else { return [] }
@@ -27,6 +28,8 @@ nonisolated enum ExploringCalculator {
             let when: String
             if let end = scenario.endYear, end > scenario.startYear {
                 when = "\(String(scenario.startYear))–\(String(end))"
+            } else if scenario.endYear != nil {
+                when = "Only in \(String(scenario.startYear))"
             } else {
                 when = "From \(String(scenario.startYear))"
             }

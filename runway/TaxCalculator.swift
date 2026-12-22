@@ -1,8 +1,8 @@
 import Foundation
 
 /// A simplified tax engine for planning purposes only — NOT tax advice.
-/// Uses approximate 2024-style federal bracket figures, held flat across the
-/// simulation (not inflation-adjusted) and ignores state taxes. A retirement-account
+/// Uses the 2026 federal deduction and brackets (IRS, tax year 2026), which the
+/// projection raises with inflation each year, and ignores state taxes. A retirement-account
 /// withdrawal is taxed on top of the year's other ordinary income.
 nonisolated struct TaxBracket {
     let rate: Double
@@ -15,28 +15,28 @@ nonisolated struct TaxCalculator {
     static let capitalGainsRate: Double = 0.15
 
     static func standardDeduction(isMarried: Bool) -> Double {
-        isMarried ? 29_200 : 14_600
+        isMarried ? 32_200 : 16_100
     }
 
     static func brackets(isMarried: Bool) -> [TaxBracket] {
         if isMarried {
             return [
-                TaxBracket(rate: 0.10, upTo: 23_200),
-                TaxBracket(rate: 0.12, upTo: 94_300),
-                TaxBracket(rate: 0.22, upTo: 201_050),
-                TaxBracket(rate: 0.24, upTo: 383_900),
-                TaxBracket(rate: 0.32, upTo: 487_450),
-                TaxBracket(rate: 0.35, upTo: 731_200),
+                TaxBracket(rate: 0.10, upTo: 24_800),
+                TaxBracket(rate: 0.12, upTo: 100_800),
+                TaxBracket(rate: 0.22, upTo: 211_400),
+                TaxBracket(rate: 0.24, upTo: 403_550),
+                TaxBracket(rate: 0.32, upTo: 512_450),
+                TaxBracket(rate: 0.35, upTo: 768_700),
                 TaxBracket(rate: 0.37, upTo: nil)
             ]
         } else {
             return [
-                TaxBracket(rate: 0.10, upTo: 11_600),
-                TaxBracket(rate: 0.12, upTo: 47_150),
-                TaxBracket(rate: 0.22, upTo: 100_525),
-                TaxBracket(rate: 0.24, upTo: 191_950),
-                TaxBracket(rate: 0.32, upTo: 243_725),
-                TaxBracket(rate: 0.35, upTo: 609_350),
+                TaxBracket(rate: 0.10, upTo: 12_400),
+                TaxBracket(rate: 0.12, upTo: 50_400),
+                TaxBracket(rate: 0.22, upTo: 105_700),
+                TaxBracket(rate: 0.24, upTo: 201_775),
+                TaxBracket(rate: 0.32, upTo: 256_225),
+                TaxBracket(rate: 0.35, upTo: 640_600),
                 TaxBracket(rate: 0.37, upTo: nil)
             ]
         }

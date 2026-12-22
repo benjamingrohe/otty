@@ -14,12 +14,12 @@ struct HouseholdStepView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Household").ottyEyebrow()
                         OttySegmentedToggle(
-                            selection: $viewModel.profile.household.type,
+                            selection: Binding(
+                                get: { viewModel.profile.household.type },
+                                set: { setHouseholdType($0) }
+                            ),
                             options: HouseholdType.allCases.map { ($0, $0.rawValue) }
                         )
-                        .onChange(of: viewModel.profile.household.type) { _, newType in
-                            updatePeopleArray(for: newType)
-                        }
                     }
                     .ottyCard()
 
@@ -66,24 +66,12 @@ struct HouseholdStepView: View {
         }
     }
 
-    private func updatePeopleArray(for type: HouseholdType) {
-        switch type {
-        case .individual:
-            if viewModel.profile.household.people.count > 1 {
-                viewModel.profile.household.people = [viewModel.profile.household.people[0]]
-            }
-            viewModel.profile.household.relationshipStatus = nil
-        case .couple:
-            if viewModel.profile.household.people.count < 2 {
-                viewModel.profile.household.people.append(Person(name: "", currentAge: 50, lifeExpectancy: 85))
-            }
-            // A keyboard left open from editing the first person's name
-            // could otherwise hide the newly-added partner's card beneath
-            // it, with no focus change to trigger the existing
-            // scroll-into-view behavior below (that only fires when a
-            // name field itself gains focus, not when the array changes).
-            focusedPersonID = nil
-        }
+    private func setHouseholdType(_ type: HouseholdType) {
+        guard type != viewModel.profile.household.type else { return }
+        viewModel.profile.household.setType(type)
+        // A keyboard left open from editing the first person's name could otherwise hide the
+        // partner's card beneath it, with no focus change to trigger the scroll-into-view above.
+        focusedPersonID = nil
     }
 }
 

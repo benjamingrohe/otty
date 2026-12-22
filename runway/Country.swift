@@ -52,6 +52,17 @@ nonisolated enum AppCurrency {
     nonisolated(unsafe) static var country: Country = .unitedStates
     static var code: String { country.currencyCode }
     static var symbol: String { country.currencySymbol }
+
+    /// Whether the phone's region writes the symbol before the amount ("€100") or after ("100 €").
+    static var symbolComesFirst: Bool {
+        guard let first = 1.formatted(.currency(code: code)).first(where: { !$0.isWhitespace }) else { return true }
+        return !first.isNumber
+    }
+
+    /// Adds the symbol to an amount that is already formatted, on the side the phone's region uses.
+    static func withSymbol(_ amount: String) -> String {
+        symbolComesFirst ? symbol + amount : amount + "\u{00A0}" + symbol
+    }
 }
 
 /// "Where do you live?": currency, tax and pension rules follow from it.
