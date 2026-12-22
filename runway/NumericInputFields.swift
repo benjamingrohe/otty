@@ -20,20 +20,21 @@ struct LiveCurrencyField: View {
 
     private static let formatter: NumberFormatter = {
         let f = NumberFormatter()
+        // Groups thousands the way the phone's region does, like every other amount in the app.
         f.numberStyle = .decimal
-        f.groupingSeparator = ","
+        f.usesGroupingSeparator = true
         f.maximumFractionDigits = 0
         return f
     }()
 
     var body: some View {
         HStack(spacing: 2) {
-            Text(AppCurrency.symbol)
-                .foregroundStyle(.secondary)
+            if AppCurrency.symbolComesFirst { symbol }
             TextField(placeholder, text: $text)
                 .keyboardType(.numberPad)
                 .focused($isFocused)
                 .foregroundStyle(OttyTheme.textPrimary)
+            if !AppCurrency.symbolComesFirst { symbol }
         }
         .onAppear { syncFromValue() }
         .onChange(of: value) { _, _ in
@@ -60,6 +61,10 @@ struct LiveCurrencyField: View {
         }
     }
 
+    private var symbol: some View {
+        Text(AppCurrency.symbol).foregroundStyle(.secondary)
+    }
+
     private func syncFromValue() {
         text = value == 0 ? "" : (Self.formatter.string(from: NSNumber(value: value)) ?? "")
     }
@@ -68,6 +73,18 @@ struct LiveCurrencyField: View {
         let digitsOnly = text.filter { $0.isNumber }
         value = Double(digitsOnly) ?? 0
         syncFromValue()
+    }
+}
+
+/// Reads and writes percentages the way people type them: "5.5" and "5,5" are the same number,
+/// whichever one the phone's keyboard offers.
+nonisolated enum PercentInput {
+    static func parse(_ text: String) -> Double? {
+        Double(text.replacingOccurrences(of: ",", with: "."))
+    }
+
+    static func format(_ value: Double, decimals: Int, locale: Locale = .current) -> String {
+        String(format: "%.\(decimals)f", locale: locale, value)
     }
 }
 
@@ -98,24 +115,24 @@ struct ClearablePercentField: View {
                 }
             }
             .onChange(of: text) { _, newText in
-                let filtered = newText.filter { $0.isNumber || $0 == "." }
+                let filtered = newText.filter { $0.isNumber || $0 == "." || $0 == "," }
                 if filtered != newText { text = filtered }
                 // Only update the bound value once there's an actual number typed —
                 // clearing the field for editing shouldn't immediately zero out the
                 // real value in case the person taps away without typing anything.
                 if !filtered.isEmpty {
-                    value = Double(filtered) ?? value
+                    value = PercentInput.parse(filtered) ?? value
                 }
             }
     }
 
     private func syncFromValue() {
-        text = value == 0 ? "" : String(format: "%.\(decimals)f", value)
+        text = value == 0 ? "" : PercentInput.format(value, decimals: decimals)
     }
 
     private func commit() {
         if !text.isEmpty {
-            value = Double(text) ?? value
+            value = PercentInput.parse(text) ?? value
         }
         syncFromValue()
     }

@@ -185,7 +185,8 @@ struct HomeView: View {
                 if NotificationManager.shared.didRequestCheckInFromNotification {
                     NotificationManager.shared.didRequestCheckInFromNotification = false
                     showingCheckIn = true
-                } else if !viewModel.hasPromptedCheckInThisSession && viewModel.shouldShowCheckIn {
+                } else if !viewModel.hasPromptedCheckInThisSession && viewModel.shouldShowCheckIn && viewModel.loadProblem == nil {
+                    // (With a load problem, its message comes first: a sheet would hide it.)
                     viewModel.hasPromptedCheckInThisSession = true
                     showingCheckIn = true
                 }

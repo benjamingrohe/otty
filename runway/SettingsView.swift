@@ -56,17 +56,25 @@ struct SettingsView: View {
         )
     }
 
+    private func floorField(_ label: String, value: Binding<Double>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(OttyTheme.textPrimary)
+            LiveCurrencyField(placeholder: "0", value: value)
+                .ottyPillField()
+                .accessibilityLabel(label)
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Liquidity safety floors").ottyEyebrow()
 
-                    LiveCurrencyField(placeholder: "Savings Floor", value: savingsFloorBinding)
-                        .ottyPillField()
-
-                    LiveCurrencyField(placeholder: "Checking Floor", value: checkingFloorBinding)
-                        .ottyPillField()
+                    floorField("Keep in savings", value: savingsFloorBinding)
+                    floorField("Keep in checking", value: checkingFloorBinding)
 
                     Text("The plan will never draw your Savings or Checking balances below these amounts, to keep some cash on hand at all times.")
                         .font(.caption)

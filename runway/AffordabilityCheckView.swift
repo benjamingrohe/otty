@@ -6,7 +6,7 @@ import Charts
 /// liquidity — not just a today snapshot, but a 24-month forward projection
 /// comparing the trajectory with and without it. Deliberately NOT a
 /// long-term plan question (that's the What-If Explorer); this is about
-/// near-term cash actually running dry.
+/// near-term money actually running dry.
 struct AffordabilityCheckView: View {
     @Bindable var viewModel: ProfileViewModel
     @Environment(\.dismiss) private var dismiss
@@ -72,7 +72,7 @@ struct AffordabilityCheckView: View {
                     .foregroundStyle(OttyTheme.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text("A quick liquidity check, not your long-term plan — this looks at whether you have the cash now AND over the next 2 years, without breaching your safety floors. For \"does this affect my 40-year plan,\" try What-If Scenarios instead.")
+                Text("A quick check on the money you can use today and over the next 2 years. To see what something does to your whole plan, start a life change on the Explore tab instead.")
                     .font(.system(size: 14))
                     .foregroundStyle(OttyTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -123,7 +123,6 @@ struct AffordabilityCheckView: View {
                 Button {
                     result = AffordabilityCalculator.evaluate(
                         profile: viewModel.profile,
-                        monthlyIncomeEstimate: viewModel.monthlyIncomeEstimate,
                         monthlyBudget: viewModel.monthlyBudget,
                         purchaseAmount: purchaseAmount,
                         hasOngoingCost: hasOngoingCost,
@@ -192,19 +191,25 @@ struct AffordabilityCheckView: View {
 
     private func verdictExplanation(_ result: AffordabilityCalculator.Result) -> String {
         if result.breachesFloorImmediately {
-            return "This purchase alone exceeds what you have available above your safety floor today."
+            return "This costs more than you can use today without touching your cushion."
         }
         if let months = result.monthsUntilFloorBreach {
-            return "Based on your current income and spending, this would leave you below your safety floor in about \(months) month\(months == 1 ? "" : "s")."
+            return "Based on your current income and spending, this would eat into your cushion in about \(months) month\(months == 1 ? "" : "s")."
         }
-        return "Even projecting your current income and spending forward \(result.projectionHorizonMonths) months, this stays comfortably above your safety floor."
+        let base = "With your current income and spending, you stay above your cushion for the next \(result.projectionHorizonMonths) months."
+        guard result.neededFromInvestments > 0 else { return base }
+        return base + " You'd need to sell about \(money(result.neededFromInvestments)) of investments to pay for it."
+    }
+
+    private func money(_ amount: Double) -> String {
+        amount.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))
     }
 
     @ViewBuilder
     private func trajectoryCard(_ result: AffordabilityCalculator.Result) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Impact on your liquidity").ottyEyebrow()
-            Text("Projected savings + checking over the next \(result.projectionHorizonMonths) months, with and without this purchase.")
+            Text("Money you can use").ottyEyebrow()
+            Text("Your cash and investments after tax over the next \(result.projectionHorizonMonths) months, with and without this purchase. A home, or a retirement account that is still locked, isn't counted.")
                 .font(.caption)
                 .foregroundStyle(OttyTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -226,7 +231,7 @@ struct AffordabilityCheckView: View {
                         y: .value("Balance", point.withPurchase),
                         series: .value("Series", "With")
                     )
-                    .foregroundStyle(OttyTheme.numberAccent)
+                    .foregroundStyle(OttyTheme.chartWhatIf)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
                 }
@@ -267,12 +272,12 @@ struct AffordabilityCheckView: View {
                     Text("Without this").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 HStack(spacing: 4) {
-                    dashedSwatch(color: OttyTheme.numberAccent, solid: true)
+                    dashedSwatch(color: OttyTheme.chartWhatIf, solid: true)
                     Text("With this").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
                 HStack(spacing: 4) {
                     dashedSwatch(color: OttyTheme.warning.opacity(0.6))
-                    Text("Your floor").font(.caption).foregroundStyle(OttyTheme.textSecondary)
+                    Text("Your cushion").font(.caption).foregroundStyle(OttyTheme.textSecondary)
                 }
             }
         }
@@ -306,7 +311,8 @@ struct AffordabilityCheckView: View {
     private func numbersCard(_ result: AffordabilityCalculator.Result) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("The numbers").ottyEyebrow()
-            detailRow(label: "Available above your floor today", value: result.availableLiquidityToday, isGood: !result.breachesFloorImmediately)
+            detailRow(label: "You can use today", value: result.availableLiquidityToday, isGood: !result.breachesFloorImmediately)
+            detailRow(label: "Cushion left untouched", value: result.combinedFloor, isGood: true)
             detailRow(label: "Monthly cash flow today", value: result.monthlyCashFlowBefore, isGood: result.monthlyCashFlowBefore >= 0)
             if hasOngoingCost {
                 detailRow(label: "Monthly cash flow with this", value: result.monthlyCashFlowAfter, isGood: result.monthlyCashFlowAfter >= 0)
@@ -318,7 +324,7 @@ struct AffordabilityCheckView: View {
                         .font(.caption)
                         .foregroundStyle(OttyTheme.warning)
                         .padding(.top, 2)
-                    Text("Your monthly cash flow is already negative, independent of this purchase — your liquidity would be declining regardless.")
+                    Text("You already spend more each month than comes in, so this money goes down with or without this purchase.")
                         .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -335,14 +341,10 @@ struct AffordabilityCheckView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What you can do instead").ottyEyebrow()
 
-            suggestionRow(icon: "arrow.down.circle", text: "The most you could put toward this without dipping below your floor within \(result.projectionHorizonMonths) months is \(result.maxAffordableWithinHorizon.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))).")
-
-            if result.hasBrokerageAssets {
-                suggestionRow(icon: "chart.line.uptrend.xyaxis", text: "You could also consider selling some brokerage investments — just keep in mind any capital gains tax that would apply.")
-            }
+            suggestionRow(icon: "arrow.down.circle", text: "The most you could put toward this without touching your cushion in the next \(result.projectionHorizonMonths) months is \(money(result.maxAffordableWithinHorizon)).")
 
             if result.cashFlowAlreadyNegative {
-                suggestionRow(icon: "exclamationmark.triangle", text: "Since your monthly cash flow is already negative, addressing that would help regardless of this specific purchase.")
+                suggestionRow(icon: "exclamationmark.triangle", text: "You spend more each month than comes in. Closing that gap would help more than skipping this purchase.")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -45,7 +45,7 @@ nonisolated extension Person {
 nonisolated struct Household: Codable {
     // Explicit keys so the tolerant init(from:) can live in an extension below.
     enum CodingKeys: String, CodingKey {
-        case type, relationshipStatus, hasChildren, people
+        case type, relationshipStatus, hasChildren, people, agesAsOfYear, partnerSetAside, relationshipStatusSetAside
     }
 
     var type: HouseholdType = .individual
@@ -54,6 +54,39 @@ nonisolated struct Household: Codable {
     /// event templates (e.g. college) are worth showing at all.
     var hasChildren: Bool = false
     var people: [Person] = [Person(name: "Me", currentAge: 50, lifeExpectancy: 85)]
+
+    /// The calendar year the ages above are true for. nil = not known yet (a plan saved before
+    /// this existed, or one that hasn't been saved at all). See `FinancialProfile.advanceAges`.
+    var agesAsOfYear: Int? = nil
+
+    /// The partner, kept when someone switches to "Just Me", so switching back restores them
+    /// (and everything still linked to them) instead of starting over.
+    var partnerSetAside: Person? = nil
+    var relationshipStatusSetAside: RelationshipStatus? = nil
+
+    /// Switches between one person and a couple without losing the partner's details.
+    mutating func setType(_ newType: HouseholdType) {
+        type = newType
+        switch newType {
+        case .individual:
+            if people.count > 1 {
+                partnerSetAside = people[1]
+                relationshipStatusSetAside = relationshipStatus
+                people = [people[0]]
+            }
+            relationshipStatus = nil
+        case .couple:
+            guard people.count < 2 else { return }
+            if let partner = partnerSetAside {
+                people.append(partner)
+                relationshipStatus = relationshipStatusSetAside
+                partnerSetAside = nil
+                relationshipStatusSetAside = nil
+            } else {
+                people.append(Person(name: "", currentAge: 50, lifeExpectancy: 85))
+            }
+        }
+    }
 
     /// Whether every person in the household has an actual, non-empty
     /// name — the onboarding wizard's Continue button should stay
@@ -84,6 +117,9 @@ nonisolated extension Household {
         relationshipStatus = try c.decodeIfPresent(RelationshipStatus.self, forKey: .relationshipStatus)
         hasChildren = try c.decodeOrDefault(.hasChildren, default: false)
         people = try c.decodeOrDefault(.people, default: [Person(name: "Me", currentAge: 50, lifeExpectancy: 85)])
+        agesAsOfYear = try c.decodeIfPresent(Int.self, forKey: .agesAsOfYear)
+        partnerSetAside = try c.decodeIfPresent(Person.self, forKey: .partnerSetAside)
+        relationshipStatusSetAside = try c.decodeIfPresent(RelationshipStatus.self, forKey: .relationshipStatusSetAside)
     }
 }
 
@@ -590,6 +626,44 @@ nonisolated struct FinancialProfile: Codable {
     }
 }
 
+// MARK: - Moving on with the calendar
+
+nonisolated extension FinancialProfile {
+    /// Brings the ages (and the years left on a mortgage) up to `year`. Ages are entered once, in
+    /// setup, so without this a plan would show someone at 47 forever.
+    ///
+    /// `enteredIn` is only used for a plan that doesn't know which year its ages belong to: the
+    /// year it was last saved. Returns true when anything changed.
+    @discardableResult
+    mutating func advanceAges(to year: Int, enteredIn fallbackYear: Int? = nil) -> Bool {
+        let asOf = household.agesAsOfYear ?? min(fallbackYear ?? year, year)
+        let years = year - asOf
+        guard years != 0 || household.agesAsOfYear == nil else { return false }
+        household.agesAsOfYear = year
+        guard years != 0 else { return true }
+
+        // `years` is negative if the device's clock was ahead and has been set right again.
+        func moved(_ person: Person) -> Person {
+            var person = person
+            person.currentAge = max(person.currentAge + years, 0)
+            person.lifeExpectancy = max(person.lifeExpectancy, person.currentAge)
+            return person
+        }
+        household.people = household.people.map(moved)
+        household.partnerSetAside = household.partnerSetAside.map(moved)
+
+        // The projection pays a mortgage off in equal yearly steps from today, so the balance and
+        // the years left move on together.
+        for i in assets.indices where assets[i].mortgageBalance > 0 && assets[i].mortgageYearsRemaining > 0 {
+            let before = assets[i].mortgageYearsRemaining
+            let left = max(before - years, 0)
+            assets[i].mortgageBalance *= Double(left) / Double(before)
+            assets[i].mortgageYearsRemaining = left
+        }
+        return true
+    }
+}
+
 // MARK: - Life Scenarios
 
 /// A named, saveable "what if I changed my life" scenario — e.g. moving
@@ -617,6 +691,12 @@ nonisolated struct LifeScenario: Identifiable, Codable, Hashable {
 
     var newMonthlyVariableSpending: Double? = nil    // nil = no change to variable spending
     var newIncomeSources: [ScenarioIncomeAdjustment] = []  // brand new income streams that don't exist in the real plan
+
+    /// Whether the changes apply in this calendar year. The end year is included: a what-if for
+    /// "2028 to 2030" covers all of 2030.
+    func isActive(in year: Int) -> Bool {
+        year >= startYear && (endYear.map { year <= max($0, startYear) } ?? true)
+    }
 
     init(
         id: UUID = UUID(),
@@ -1025,6 +1105,45 @@ nonisolated extension KeyedDecodingContainer {
     }
 }
 
+
+// MARK: - Plan helpers
+
+nonisolated extension FinancialProfile {
+    /// Fixed expenses being paid right now, at today's rates. One that starts later (or has ended)
+    /// isn't part of this month's budget.
+    var currentMonthlyFixedCosts: Double {
+        let age = household.people.first?.currentAge ?? household.simulationStartAge
+        return spending.fixedExpenses
+            .filter { ($0.startAge ?? age) <= age && age <= ($0.endAge ?? age) }
+            .reduce(0) { $0 + $1.monthlyAmount }
+    }
+
+    /// The year the plan sells a home, whether that was set on the home itself or as an expected
+    /// life event (which wins, as in the projection). nil = the plan keeps it.
+    func plannedSaleYear(of assetID: UUID) -> Int? {
+        lifeEventsPlan.events.last { $0.inPlan && $0.templateType == .sellRealEstate && $0.relatedAssetID == assetID }?.calendarYear
+            ?? assets.first { $0.id == assetID }?.plannedSaleYear
+    }
+
+    /// Sells a home in `year`, or keeps it (nil), whatever the plan said before.
+    mutating func setSaleYear(_ year: Int?, of assetID: UUID) {
+        for i in lifeEventsPlan.events.indices
+        where lifeEventsPlan.events[i].templateType == .sellRealEstate && lifeEventsPlan.events[i].relatedAssetID == assetID {
+            lifeEventsPlan.events[i].inPlan = false
+        }
+        if let i = assets.firstIndex(where: { $0.id == assetID }) { assets[i].plannedSaleYear = year }
+    }
+}
+
+nonisolated extension IncomeSource {
+    /// Social Security claimed at another age: a different amount, and from a different age.
+    mutating func claim(at age: SocialSecurityClaimingAge) {
+        guard incomeType == .socialSecurity, let fullBenefit = socialSecurityFRAMonthlyBenefit else { return }
+        annualAmount = fullBenefit * age.benefitMultiplier * 12
+        startAge = age.rawValue
+        socialSecurityClaimingAge = age
+    }
+}
 
 // MARK: - Retirement target helpers
 

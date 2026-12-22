@@ -441,7 +441,7 @@ struct ScenarioWizardView: View {
                     Text(name.isEmpty ? "Untitled scenario" : name)
                         .font(.system(size: 20, weight: .bold, design: .serif))
                         .foregroundStyle(OttyTheme.textPrimary)
-                    Text(hasEndYear ? "\(startYear)–\(endYear)" : "Starting \(startYear)")
+                    Text(hasEndYear ? "\(String(startYear))–\(String(endYear))" : "Starting \(String(startYear))")
                         .font(.caption)
                         .foregroundStyle(OttyTheme.textSecondary)
                 }

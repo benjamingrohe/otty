@@ -22,7 +22,7 @@ struct ScenarioDetailView: View {
     init(viewModel: ProfileViewModel, scenario: LifeScenario) {
         self.viewModel = viewModel
         self.scenario = scenario
-        _scenarioResult = State(initialValue: ScenarioRunner.run(profile: viewModel.profile, scenario: scenario))
+        _scenarioResult = State(initialValue: ScenarioRunner.run(profile: viewModel.planProfile, scenario: scenario))
     }
 
     private var currentYear: Int {
@@ -46,8 +46,8 @@ struct ScenarioDetailView: View {
     // raw ending balance can't fall below the floor the model enforces, so
     // once a plan actually runs out of money it just flatlines rather than
     // showing how far underwater it truly is. This tracks the same
-    // cumulative-shortfall math to show the real picture, and drives both
-    // the chart's dashed line and the ending-balance comparison below it.
+    // cumulative-shortfall math to show the real picture in the chart's
+    // dashed line.
 
     private func adjustedLiquidSeries(for yearByYear: [YearProjection]) -> [Int: Double] {
         var cumulativeShortfall: Double = 0
@@ -60,16 +60,6 @@ struct ScenarioDetailView: View {
             result[year.yearIndex] = liquidAssets + year.totalIncome - cumulativeShortfall
         }
         return result
-    }
-
-    private func adjustedFinalValue(for yearByYear: [YearProjection]) -> Double {
-        let series = adjustedLiquidSeries(for: yearByYear)
-        let maxIndex = yearByYear.map(\.yearIndex).max() ?? 0
-        return series[maxIndex] ?? 0
-    }
-
-    private var balanceDelta: Double {
-        adjustedFinalValue(for: scenarioResult.yearByYear) - adjustedFinalValue(for: viewModel.result.yearByYear)
     }
 
     private struct LineSegment: Identifiable {
@@ -121,9 +111,15 @@ struct ScenarioDetailView: View {
 
     private var timingLabel: String {
         if let end = scenario.endYear {
-            return "\(scenario.startYear)–\(end)"
+            return end > scenario.startYear ? "\(scenario.startYear)–\(end)" : "Only in \(scenario.startYear)"
         }
         return "Starting \(scenario.startYear), permanently"
+    }
+
+    /// The same span, short enough to sit above the chart.
+    private var bandLabel: String {
+        guard let end = scenario.endYear else { return "From \(scenario.startYear)" }
+        return end > scenario.startYear ? "\(scenario.startYear)–\(end)" : "\(scenario.startYear)"
     }
 
     private var selectedBaseYear: YearProjection? {
@@ -261,7 +257,7 @@ struct ScenarioDetailView: View {
                     y: .value("Balance", year.endingBalance),
                     series: .value("Series", "Scenario")
                 )
-                .foregroundStyle(OttyTheme.numberAccent)
+                .foregroundStyle(OttyTheme.chartWhatIf)
                 .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 .interpolationMethod(.catmullRom)
             }
@@ -280,34 +276,26 @@ struct ScenarioDetailView: View {
             }
             ForEach(coloredSegments(from: adjustedLiquidSeries(for: scenarioResult.yearByYear))) { segment in
                 LineMark(x: .value("Year", segment.startYear), y: .value("Liquid", segment.startValue), series: .value("Segment", segment.id.uuidString))
-                    .foregroundStyle(segment.isNegative ? OttyTheme.warning : OttyTheme.numberAccent.opacity(0.5))
+                    .foregroundStyle(segment.isNegative ? OttyTheme.warning : OttyTheme.chartWhatIf.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: [5, 3]))
                 LineMark(x: .value("Year", segment.endYear), y: .value("Liquid", segment.endValue), series: .value("Segment", segment.id.uuidString))
-                    .foregroundStyle(segment.isNegative ? OttyTheme.warning : OttyTheme.numberAccent.opacity(0.5))
+                    .foregroundStyle(segment.isNegative ? OttyTheme.warning : OttyTheme.chartWhatIf.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: [5, 3]))
             }
 
-            // Marks exactly where this scenario's changes actually begin (and
-            // end, if temporary) — without this, it's not obvious from the
-            // chart alone why the two lines are identical up to a point and
-            // then diverge.
-            RuleMark(x: .value("Starts", scenario.startYear))
-                .foregroundStyle(OttyTheme.numberAccent.opacity(0.4))
-                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                .annotation(position: .top, alignment: .leading, spacing: 4) {
-                    Text("Starts")
-                        .font(.caption)
-                        .foregroundStyle(OttyTheme.numberAccent)
-                }
-            if let endYear = scenario.endYear {
-                RuleMark(x: .value("Ends", endYear))
-                    .foregroundStyle(OttyTheme.numberAccent.opacity(0.4))
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                    .annotation(position: .top, alignment: .leading, spacing: 4) {
-                        Text("Ends")
-                            .font(.caption)
-                            .foregroundStyle(OttyTheme.numberAccent)
-                    }
+            // Marks the years this scenario's changes cover — without this,
+            // it's not obvious from the chart alone why the two lines are
+            // identical up to a point and then diverge. One label for the
+            // whole stretch, so there is nothing to overlap when it is short.
+            RectangleMark(
+                xStart: .value("Starts", Double(scenario.startYear)),
+                xEnd: .value("Ends", Double(min(scenario.endYear.map { max($0, scenario.startYear) + 1 } ?? maxPlanYear, maxPlanYear)))
+            )
+            .foregroundStyle(OttyTheme.chartWhatIf.opacity(0.08))
+            .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                Text(bandLabel)
+                    .font(.caption)
+                    .foregroundStyle(OttyTheme.chartWhatIf)
             }
 
             if goalLineValue != 0 {
@@ -335,7 +323,7 @@ struct ScenarioDetailView: View {
                 }
                 if let sc = selectedScenarioYear {
                     PointMark(x: .value("Year", currentYear + selectedIndex), y: .value("Balance", sc.endingBalance))
-                        .foregroundStyle(OttyTheme.numberAccent)
+                        .foregroundStyle(OttyTheme.chartWhatIf)
                         .symbolSize(60)
                 }
             }
@@ -426,10 +414,10 @@ struct ScenarioDetailView: View {
                     VStack(spacing: 1) {
                         Text(selectedScenarioYear?.endingBalance ?? 0, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.system(size: 12, weight: .bold, design: .serif))
-                            .foregroundStyle(OttyTheme.numberAccent)
+                            .foregroundStyle(OttyTheme.chartWhatIf)
                         Text(scenarioAdjusted, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
                             .font(.caption)
-                            .foregroundStyle(scenarioAdjusted < 0 ? OttyTheme.warning : OttyTheme.numberAccent)
+                            .foregroundStyle(scenarioAdjusted < 0 ? OttyTheme.warning : OttyTheme.chartWhatIf)
                     }
                 }
             }
@@ -449,56 +437,21 @@ struct ScenarioDetailView: View {
                 Text("Your plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
             }
             HStack(spacing: 4) {
-                RoundedRectangle(cornerRadius: 1).fill(OttyTheme.numberAccent).frame(width: 12, height: 2.5)
+                RoundedRectangle(cornerRadius: 1).fill(OttyTheme.chartWhatIf).frame(width: 12, height: 2.5)
                 Text(scenario.name).font(.caption).foregroundStyle(OttyTheme.textSecondary)
             }
         }
     }
 
-    private var finalYear: Int {
-        currentYear + (viewModel.result.yearByYear.map(\.yearIndex).max() ?? viewModel.profile.household.totalPlanYears)
-    }
-
     private var outcomeSummary: some View {
-        let baseAdjusted = adjustedFinalValue(for: viewModel.result.yearByYear)
-        let scenarioAdjusted = adjustedFinalValue(for: scenarioResult.yearByYear)
-        return VStack(alignment: .leading, spacing: 10) {
-            Text("Ending balance in \(finalYear.formatted(.number.grouping(.never)))").ottyEyebrow()
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Your plan").font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(baseAdjusted, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
-                        .font(.system(size: 20, weight: .bold, design: .serif))
-                        .foregroundStyle(baseAdjusted < 0 ? OttyTheme.warning : OttyTheme.textPrimary)
-                }
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .foregroundStyle(OttyTheme.textSecondary.opacity(0.5))
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(scenario.name).font(.caption).foregroundStyle(OttyTheme.textSecondary)
-                    Text(scenarioAdjusted, format: .currency(code: AppCurrency.code).precision(.fractionLength(0)))
-                        .font(.system(size: 20, weight: .bold, design: .serif))
-                        .foregroundStyle(scenarioAdjusted < 0 ? OttyTheme.warning : OttyTheme.numberAccent)
-                }
-            }
-            if abs(balanceDelta) > 1 {
-                HStack(spacing: 4) {
-                    Image(systemName: balanceDelta >= 0 ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                    Text("\(balanceDelta >= 0 ? "+" : "-")\(abs(balanceDelta), format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) vs. your current plan")
-                }
-                .font(.caption.bold())
-                .foregroundStyle(balanceDelta >= 0 ? OttyTheme.primary : OttyTheme.warning)
-            }
-            if let statusMessage {
-                Text(statusMessage)
-                    .font(.caption)
-                    .foregroundStyle(OttyTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .ottyCard()
+        PlanComparisonCard(
+            planResult: viewModel.result,
+            whatIfName: scenario.name,
+            whatIfResult: scenarioResult.projectionResult,
+            household: viewModel.profile.household,
+            isChanged: true,
+            statusMessage: statusMessage
+        )
     }
 
     private var statusMessage: String? {

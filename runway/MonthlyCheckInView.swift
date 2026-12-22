@@ -178,6 +178,8 @@ struct MonthlyCheckInView: View {
                 .font(.system(size: 40, weight: .bold, design: .serif))
                 .foregroundStyle(OttyTheme.textPrimary)
                 .multilineTextAlignment(.center)
+                // Keeps the currency symbol next to the number instead of at the screen's edge.
+                .fixedSize()
 
             if loggedThisMonth > 0 {
                 Text("You logged \(loggedThisMonth, format: .currency(code: AppCurrency.code).precision(.fractionLength(0))) in Otty this month, so we filled that in. Add anything you didn't log.")
@@ -197,14 +199,30 @@ struct MonthlyCheckInView: View {
             Spacer()
 
             Button {
-                viewModel.setActualSpending(viewModel.currentMonthlyFixedTotal + variableSpendingEntry, forMonth: targetMonth)
-                viewModel.save()
-                goTo(.assets)
+                saveSpending(variableSpendingEntry)
             } label: {
                 Text("Next")
             }
             .buttonStyle(.ottyPrimary)
+            // An empty answer isn't "I spent nothing": it would go into the history as $0.
+            .disabled(variableSpendingEntry <= 0)
+            .opacity(variableSpendingEntry <= 0 ? 0.5 : 1)
+
+            let planned = viewModel.profile.spending.variableMonthlySpending
+            if planned > 0 {
+                Button("Same as planned (\(planned.formatted(.currency(code: AppCurrency.code).precision(.fractionLength(0)))))") {
+                    saveSpending(planned)
+                }
+                .font(.subheadline)
+                .foregroundStyle(OttyTheme.primary)
+            }
         }
+    }
+
+    private func saveSpending(_ variable: Double) {
+        viewModel.setActualSpending(viewModel.currentMonthlyFixedTotal + variable, forMonth: targetMonth)
+        viewModel.save()
+        goTo(.assets)
     }
 
     // MARK: - Assets
@@ -215,7 +233,7 @@ struct MonthlyCheckInView: View {
                 .font(OttyTheme.headline(22))
                 .foregroundStyle(OttyTheme.textPrimary)
 
-            Text("Enter how much each went up or down since last time. Leave at $0 if nothing changed.")
+            Text("Enter how much each went up or down since last time. Leave it empty if nothing changed.")
                 .font(.system(size: 14))
                 .foregroundStyle(OttyTheme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -406,7 +424,7 @@ struct MonthlyCheckInView: View {
                 .font(OttyTheme.headline(28))
                 .foregroundStyle(OttyTheme.textPrimary)
 
-            Text(isReCompletingThisMonth ? "This month's check-in has been updated." : "Your plan is up to date.")
+            Text(isReCompletingThisMonth ? "This month's check-in has been updated." : "Your spending is saved and your balances are up to date.")
                 .font(.subheadline)
                 .foregroundStyle(OttyTheme.textSecondary)
 

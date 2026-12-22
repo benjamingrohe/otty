@@ -71,7 +71,7 @@ struct PlanTimelineView: View {
                 }
             }
             .navigationDestination(isPresented: $showingBalance) {
-                TrajectoryDetailView(result: viewModel.result, currentYear: currentYear, profile: viewModel.profile, viewModel: viewModel)
+                TrajectoryDetailView(result: viewModel.result, currentYear: currentYear, profile: viewModel.planProfile, viewModel: viewModel)
             }
             .task(id: viewModel.profileFingerprint) {
                 await viewModel.refreshHomeAnalysis()
@@ -168,7 +168,8 @@ struct PlanTimelineView: View {
         items.append((currentYear, Item(kind: .today, icon: "📍", title: "Today",
                                         detail: "\(Calc.compactMoney(startBalance)) saved and invested", order: 0)))
 
-        for fact in existingTimelineFacts(profile: profile, currentYear: currentYear)
+        // From the plan, not as entered: work ends at the stop age, not at the job's own end age.
+        for fact in existingTimelineFacts(profile: viewModel.planProfile, currentYear: currentYear)
         where fact.calendarYear > currentYear && fact.calendarYear <= endYear {
             items.append((fact.calendarYear, Item(kind: .fact(fact), icon: fact.icon, title: Self.plainFact(fact.label), detail: nil, order: 2)))
         }
@@ -219,8 +220,7 @@ struct PlanTimelineView: View {
 
     /// "Ben's Salary ends" reads fine; the old 401(k) label was written for a different layout.
     private static func plainFact(_ label: String) -> String {
-        if label.hasPrefix("401(k)/IRA penalty-free") { return "401(k) and IRA open up without penalty" }
-        return label
+        label.replacingOccurrences(of: "401(k)/IRA penalty-free withdrawals", with: "401(k) and IRA open up without penalty")
     }
 
     private func describe(_ event: LifeEvent) -> String {

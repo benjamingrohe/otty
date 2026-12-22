@@ -34,6 +34,9 @@ enum OttyTheme {
     /// "you're fine" everywhere else.
     static let chartHealthy = primary
 
+    /// A what-if's line, next to the plan's own black one.
+    static let chartWhatIf = Color(red: 0.13, green: 0.47, blue: 0.80)
+
     static let buttonGradient = LinearGradient(
         colors: [primaryLight, primaryDark],
         startPoint: .top,
